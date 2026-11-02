@@ -65,6 +65,15 @@ VulkanUploader::UploadBufferResult VulkanUploader::UploadBuffer(const void* Data
 	return Result;
 }
 
+VulkanUploader::AsyncUploadBufferResult VulkanUploader::UploadBufferAsync(const void* Data, vk::DeviceSize Size, vk::BufferUsageFlags TargetUsage)
+{
+	const BufferUploadInfo Info{ Data, Size, TargetUsage };
+
+	auto Results = UploadBufferBatchAsync(std::span(&Info, 1));
+
+	return std::move(Results.front());
+}
+
 VulkanUploader::UploadImageResult VulkanUploader::UploadImage(const ImageUploadInfo& Image)
 {
 	auto Results = UploadImageBatch(std::span<const ImageUploadInfo>(&Image, 1));
@@ -100,6 +109,43 @@ std::vector<VulkanUploader::UploadBufferResult> VulkanUploader::UploadBufferBatc
 				Cmd.copyBuffer(*Stagings[i].Buffer, *Results[i].Buffer, CopyRegion);
 			}
 		});
+
+	return Results;
+}
+
+std::vector<VulkanUploader::AsyncUploadBufferResult> VulkanUploader::UploadBufferBatchAsync(std::span<const BufferUploadInfo> Infos)
+{
+	std::vector<AsyncUploadBufferResult> Results;
+	if (Infos.empty()) 
+	{
+		return Results;
+	}
+
+	// Create staging buffers and device‑local buffers for all entries
+	std::vector<StagingBuffer> Stagings;
+	std::vector<std::shared_ptr<UploadBufferResult>> Destinations;
+	std::vector<vk::DeviceSize> Sizes;
+	
+	Results.reserve(Infos.size());
+	Stagings.reserve(Infos.size());
+	Destinations.reserve(Infos.size());
+	Sizes.reserve(Infos.size());
+
+	for (const auto& Info : Infos)
+	{
+		Stagings.push_back(CreateStagingBuffer(Info.Data, Info.Size));
+		Results.emplace_back(std::make_shared<UploadBufferResult>(CreateDeviceLocalBuffer(Info.Size, Info.TargetUsage | vk::BufferUsageFlagBits::eTransferDst)), 0);
+		Destinations.push_back(Results.back().Destination);
+		Sizes.push_back(Info.Size);
+	}
+
+	// Record all copies into one command buffer
+	uint64_t UploadId = SubmitBufferBatchedCopyAsync(std::move(Stagings), std::move(Destinations), Sizes);
+
+	for (auto& Result : Results)
+	{
+		Result.UploadId = UploadId;
+	}
 
 	return Results;
 }
@@ -445,6 +491,79 @@ VulkanUploader::MipAddressMode VulkanUploader::ToMipAddressMode(WrapMode InMode)
 	}
 
 	return VulkanUploader::MipAddressMode::Repeat;
+}
+
+void VulkanUploader::CollectCompletedUploads()
+{
+	auto It = PendingUploads.begin();
+	while (It != PendingUploads.end())
+	{
+		if (IsUploadComplete(It->SubmitFence))
+		{
+			It = PendingUploads.erase(It);
+		}
+		else
+		{
+			++It;
+		}
+	}
+};
+
+
+bool VulkanUploader::IsUploadComplete(const vk::raii::Fence& Fence)
+{
+	vk::Result Result = Fence.getStatus();
+	if (Result == vk::Result::eSuccess)
+	{
+		return true;
+	}
+	else if (Result == vk::Result::eNotReady)
+	{
+		return false;
+	}
+	else
+	{
+		throw std::runtime_error("Failed to get fence status for upload completion check or fence status is invalid.");
+	}
+};
+
+bool VulkanUploader::IsUploadReady(uint64_t UploadID) const
+{
+	if (UploadID == 0 || UploadID > LastUploadId)
+	{
+		throw std::invalid_argument("Invalid upload ID");
+	}
+
+	const auto It = std::find_if(PendingUploads.begin(), PendingUploads.end(),
+		[UploadID](const PendingUpload& Upload)
+		{
+			return Upload.UploadId == UploadID;
+		});
+
+	return It == PendingUploads.end();
+}
+
+void VulkanUploader::WaitForPendingUploads()
+{
+	if (PendingUploads.empty())
+	{
+		return;
+	}
+
+	std::vector<vk::Fence> Fences;
+
+	for (auto& Upload : PendingUploads)
+	{
+		Fences.push_back(*Upload.SubmitFence);
+	}
+	vk::Result WaitResult = Device.waitForFences(Fences, true, UINT64_MAX);
+
+	if (WaitResult != vk::Result::eSuccess)
+	{
+		throw std::runtime_error("Failed to wait for pending uploads to complete.");
+	}
+
+	PendingUploads.clear();
 }
 
 VulkanUploader::StagingBuffer VulkanUploader::CreateStagingBuffer(const void* Data, vk::DeviceSize Size)
@@ -814,6 +933,58 @@ void VulkanUploader::SubmitCopy(std::function<void(vk::raii::CommandBuffer&)> Re
 
 	// CmdBuffers goes out of scope here — RAII frees it automatically
 }
+
+uint64_t VulkanUploader::SubmitBufferBatchedCopyAsync(std::vector<StagingBuffer> Stagings, std::vector<std::shared_ptr<UploadBufferResult>> Destinations, std::span<const vk::DeviceSize> Sizes)
+{
+	if (Stagings.size() != Destinations.size() || Stagings.size() != Sizes.size())
+	{
+		throw std::invalid_argument("Inconsistent array sizes");
+	}
+
+	if (Stagings.empty())
+	{
+		return 0;
+	}
+
+	vk::CommandBufferAllocateInfo AllocInfo(
+		*TransferCommandPool,
+		vk::CommandBufferLevel::ePrimary,
+		1);
+
+	auto CmdBuffers = Device.allocateCommandBuffers(AllocInfo);
+	auto& Cmd = CmdBuffers.front();
+
+	
+	Cmd.begin(vk::CommandBufferBeginInfo(vk::CommandBufferUsageFlagBits::eOneTimeSubmit));
+
+	for (size_t i = 0; i < Stagings.size(); i++)
+	{
+		vk::BufferCopy CopyRegion(0, 0, Sizes[i]);
+		Cmd.copyBuffer(*Stagings[i].Buffer, *Destinations[i]->Buffer, CopyRegion);
+	}
+
+	Cmd.end();
+
+	PendingUpload& CurrentUpload = PendingUploads.emplace_back(LastUploadId + 1, std::move(Stagings), std::move(Cmd), Device.createFence(vk::FenceCreateInfo{}), std::move(Destinations));
+
+	vk::SubmitInfo SubmitInfo;
+	SubmitInfo.setCommandBufferCount(1);
+	SubmitInfo.setPCommandBuffers(&*CurrentUpload.SubmitCmdBuffer);
+
+	try
+	{
+		TransferQueue.submit(SubmitInfo, *CurrentUpload.SubmitFence);
+	}
+	catch (const vk::SystemError& Error)
+	{
+		PendingUploads.pop_back();
+		throw;
+	}
+
+	LastUploadId++;
+	return CurrentUpload.UploadId;
+}
+
 
 void VulkanUploader::SubmitGraphicsWork(std::function<void(vk::raii::CommandBuffer&)> RecordCommands)
 {

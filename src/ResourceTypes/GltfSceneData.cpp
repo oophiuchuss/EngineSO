@@ -623,10 +623,6 @@ void GltfSceneData::RegisterAllNodes(const std::vector<std::string>& MaterialIDs
 				{
 					Vertices[v].Tangent = Prim.Tangents[v];
 				}
-				else
-				{
-					throw std::runtime_error("MeshData primitive missing TANGENT data: " + MeshID);
-				}
 			}
 
 			ResourceManagerRef.Load<MeshData>(MeshID, std::move(Vertices), Prim.Indices);

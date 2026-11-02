@@ -7,6 +7,7 @@ module CullingSystem;
 import Entity;
 import MeshComponent;
 import TransformComponent;
+import Geometry;
 
 void CullingSystem::CullScene(const std::vector<Entity*>& AllEntities)
 {
@@ -21,20 +22,30 @@ void CullingSystem::CullScene(const std::vector<Entity*>& AllEntities)
     for (auto* Entity : AllEntities)
     {
         if (!Entity || !Entity->IsActive())
+        {
             continue;
+        }
 
         MeshComponent* Mesh = Entity->GetComponent<MeshComponent>();
         TransformComponent* Transform = Entity->GetComponent<TransformComponent>();
 
-        if (Mesh && Transform)
+        if (!Mesh || !Transform)
         {
-            BoundingBox WorldBox = Mesh->GetMeshData()->GetBoundingBox();
-            WorldBox.Transform(Transform->GetWorldTransformMatrix());
+            continue;
+        }
 
-            if(CurFrustum.Intersects(WorldBox))
-            {
-                VisibleEntities.push_back(Entity);
-            }
+        const auto* MeshData = Mesh->GetMeshData();
+        if (!MeshData || !MeshData->IsLoaded())
+        {
+            continue;
+        }
+
+        BoundingBox WorldBox = MeshData->GetBoundingBox();
+        WorldBox.Transform(Transform->GetWorldTransformMatrix());
+
+        if(CurFrustum.Intersects(WorldBox))
+        {
+            VisibleEntities.push_back(Entity);
         }
     }
 }

@@ -36,8 +36,15 @@ public:
 		uint32_t VertexCount,
 		uint8_t Stride);
 
+	static std::unique_ptr<VertexBuffer> CreateFromUploadResult(
+		VulkanUploader::AsyncUploadBufferResult Result,
+		uint32_t VertexCount,
+		uint8_t Stride);
+
+	bool IsReady(const VulkanUploader& Uploader) const;
+
 	// Method to bind the vertex buffer to a command buffer for rendering, specifying the binding point (default is 0)
-	void Bind(const vk::raii::CommandBuffer& CommandBuffer, uint32_t binding = 0) const;
+	void Bind(const vk::raii::CommandBuffer& CommandBuffer, uint32_t Binding = 0) const;
 
 	inline uint32_t GetVertexCount() const { return VertexCount; }
 	inline uint32_t GetStride() const { return Stride; }
@@ -45,15 +52,15 @@ public:
 private:
 	// Private constructor to enforce creation through the factory method, ensuring proper Vulkan resource management
 	VertexBuffer(
-		vk::raii::Buffer&& Buffer,
-		vk::raii::DeviceMemory&& DeviceMemory,
+		const std::shared_ptr<VulkanUploader::UploadBufferResult>& InResource,
+		uint64_t InUploadID,
 		uint32_t VertexCount,
 		uint8_t Stride);
 
-	vk::raii::Buffer Buffer = nullptr;				// Vulkan buffer handle for vertex data
-	vk::raii::DeviceMemory BufferMemory = nullptr;	// Memory allocated for the vertex buffer
-	uint32_t VertexCount = 0;						// Number of vertices stored in the vertex buffer
-	uint8_t Stride = 0;								// Size of each vertex in bytes (e.g., position + normal + UVs)
+	std::shared_ptr<VulkanUploader::UploadBufferResult> Resource;	// Shared pointer to manage the lifetime of the underlying Vulkan buffer and memory
+	uint64_t UploadID = 0;											// Unique identifier for the upload operation
+	uint32_t VertexCount = 0;										// Number of vertices stored in the vertex buffer
+	uint8_t Stride = 0;												// Size of each vertex in bytes (e.g., position + normal + UVs)
 };
 
 export class IndexBuffer
@@ -80,21 +87,27 @@ public:
 		vk::raii::DeviceMemory&& Memory,
 		uint32_t IndexCount);
 	
+	static std::unique_ptr<IndexBuffer> CreateFromUploadResult(
+		VulkanUploader::AsyncUploadBufferResult Result,
+		uint32_t IndexCount);
+	
+	bool IsReady(const VulkanUploader& Uploader) const;
+
 	// Method to bind the index buffer to a command buffer for rendering, specifying the binding point (default is 0)
-	void Bind(const vk::raii::CommandBuffer& CommandBuffer, uint32_t binding = 0) const;
+	void Bind(const vk::raii::CommandBuffer& CommandBuffer, uint32_t Binding = 0) const;
 
 	inline uint32_t GetIndexCount() const { return IndexCount; }
 
 private:
 	// Private constructor to enforce creation through the factory method, ensuring proper Vulkan resource management
 	IndexBuffer(
-		vk::raii::Buffer&& Buffer,
-		vk::raii::DeviceMemory&& DeviceMemory,
+		const std::shared_ptr<VulkanUploader::UploadBufferResult>& InResource,
+		uint64_t InUploadID,
 		uint32_t IndexCount);
 
-	vk::raii::Buffer Buffer = nullptr;				// Vulkan buffer handle for index data
-	vk::raii::DeviceMemory BufferMemory = nullptr;	// Memory allocated for the index buffer
-	uint32_t IndexCount = 0;						// Number of indices stored in the index buffer
+	std::shared_ptr<VulkanUploader::UploadBufferResult> Resource;	// Shared pointer to manage the lifetime of the underlying Vulkan buffer and memory
+	uint64_t UploadID = 0;											// Unique identifier for the upload operation
+	uint32_t IndexCount = 0;										// Number of indices stored in the index buffer
 };
 
 export class Mesh
@@ -124,6 +137,8 @@ public:
 	
 	inline VertexBuffer* GetVertexBuffer() const { return VertexBufferPtr.get(); }
 	inline IndexBuffer* GetIndexBuffer() const { return IndexBufferPtr.get(); }
+
+	bool IsReady(const VulkanUploader& Uploader) const;
 
 private:
 	// Private constructor to enforce creation through the factory method, ensuring proper Vulkan resource management

@@ -183,21 +183,13 @@ float3 SampleHistoryCatmullRom(float2 UV)
     float3 Result = float3(0.0, 0.0, 0.0);
 
     Result += HistoryColorTexture.Sample(float2(UV0.x, UV0.y)).rgb * Weight0.x * Weight0.y;
-
     Result += HistoryColorTexture.Sample(float2(UV12.x, UV0.y)).rgb * Weight12.x * Weight0.y;
-
     Result += HistoryColorTexture.Sample(float2(UV3.x, UV0.y)).rgb * Weight3.x * Weight0.y;
-
     Result += HistoryColorTexture.Sample(float2(UV0.x, UV12.y)).rgb * Weight0.x * Weight12.y;
-
     Result += HistoryColorTexture.Sample(float2(UV12.x, UV12.y)).rgb * Weight12.x * Weight12.y;
-
     Result += HistoryColorTexture.Sample(float2(UV3.x, UV12.y)).rgb * Weight3.x * Weight12.y;
-
     Result += HistoryColorTexture.Sample(float2(UV0.x, UV3.y)).rgb * Weight0.x * Weight3.y;
-
     Result += HistoryColorTexture.Sample(float2(UV12.x, UV3.y)).rgb * Weight12.x * Weight3.y;
-
     Result += HistoryColorTexture.Sample(float2(UV3.x, UV3.y)).rgb * Weight3.x * Weight3.y;
 
     return Result;
@@ -311,9 +303,9 @@ bool ResolveHistoryReprojection(float2 CurrentUV, float CurrentDepth, out float2
 
     const float4 MotionData = SelectClosestSurfaceMotion(CurrentUV, CurrentDepth);
 
-    const bool MotionIsValid = MotionData.w >= MotionValidityThreshold;
+    const bool bIsMotionValid = MotionData.w >= MotionValidityThreshold;
 
-    if (MotionIsValid)
+    if (bIsMotionValid)
     {
         HistoryUV = CurrentUV - MotionData.xy;
         ExpectedPreviousDepth = MotionData.z;
@@ -322,9 +314,9 @@ bool ResolveHistoryReprojection(float2 CurrentUV, float CurrentDepth, out float2
     {
         // Invalid geometry motion is accepted only for untouched background.
         // Other unsupported cases reject history.
-        const bool IsBackground = CurrentDepth >= BackgroundDeviceDepth;
+        const bool bIsBackground = CurrentDepth >= BackgroundDeviceDepth;
 
-        if (!IsBackground)
+        if (!bIsBackground)
         {
             return false;
         }
@@ -353,11 +345,11 @@ PSOutput main(PSInput input)
     output.HistoryColor = CurrentColor;
     output.HistoryDepth = CurrentDepth;
 
-    const bool HistoryIsValid = (pc.Flags & TAA_HistoryValid) != 0;
+    const bool bIsHistoryValid = (pc.Flags & TAA_HistoryValid) != 0;
 
-    const bool AccumulationIsEnabled = (pc.Flags & TAA_AccumulationEnabled) != 0;
+    const bool bIsAccumulationEnabled = (pc.Flags & TAA_AccumulationEnabled) != 0;
 
-    if (!HistoryIsValid || !AccumulationIsEnabled)
+    if (!bIsHistoryValid || !bIsAccumulationEnabled)
     {
         return output;
     }
@@ -378,9 +370,8 @@ PSOutput main(PSInput input)
 
     const float MotionMagnitudePixels = length(CompensatedVelocityPixels);
 
-    // Stationary silhouette depth changes are subpixel coverage samples,
-    // not real disocclusions. Moving pixels still receive conservative
-    // history-depth validation.
+    // Stationary silhouette depth changes are subpixel coverage samples, not real disocclusions.
+    // Moving pixels still receive conservative history-depth validation.
     if (MotionMagnitudePixels > StationaryThresholdPixels)
     {
         const float MinimumDepthDifference = ComputeMinimumHistoryDepthDifference(HistoryUV, ExpectedPreviousDepth);

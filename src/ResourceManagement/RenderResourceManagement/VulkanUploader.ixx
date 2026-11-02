@@ -35,6 +35,13 @@ public:
 		vk::raii::DeviceMemory Memory;
 	};
 
+	struct AsyncUploadBufferResult
+	{
+		std::shared_ptr<UploadBufferResult> Destination;
+		uint64_t UploadId;
+	};
+
+
 	// Upload raw pixels to a device‑local image (shader‑ready)
 	struct UploadImageResult
 	{
@@ -107,13 +114,21 @@ public:
 		vk::DeviceSize Size,
 		vk::BufferUsageFlags TargetUsage);
 
+	AsyncUploadBufferResult UploadBufferAsync(const void* Data, vk::DeviceSize Size, vk::BufferUsageFlags TargetUsage);
+
 	UploadImageResult UploadImage(const ImageUploadInfo& Image);
 
 	// Upload many buffers in a single command buffer — one submit, one fence wait.
 	std::vector<UploadBufferResult> UploadBufferBatch(std::span<const BufferUploadInfo> Infos);
 
+	std::vector<AsyncUploadBufferResult> UploadBufferBatchAsync(std::span<const BufferUploadInfo> Infos);
+
 	// Upload many images in a single command buffer — one submit, one fence wait.
 	std::vector<UploadImageResult> UploadImageBatch(std::span<const ImageUploadInfo> Images);
+
+	void CollectCompletedUploads();
+
+	bool IsUploadReady(uint64_t UploadID) const;
 
 	// Initialize the compute pipeline for normal map mip generation
 	void InitializeNormalMipGeneration(Shader& InShader, PipelineCache& InPipelineCache);
@@ -135,6 +150,19 @@ private:
 		std::vector<vk::raii::ImageView> MipViews;
 		std::vector<vk::raii::DescriptorSet> DescriptorSets;
 	};
+
+	struct PendingUpload
+	{
+		uint64_t UploadId;
+		std::vector<StagingBuffer> Stagings;
+		vk::raii::CommandBuffer SubmitCmdBuffer;
+		vk::raii::Fence SubmitFence;
+		std::vector<std::shared_ptr<UploadBufferResult>> Destinations;
+	};
+
+	void WaitForPendingUploads();
+
+	bool IsUploadComplete(const vk::raii::Fence& Fence);
 
 	StagingBuffer CreateStagingBuffer(const void* Data, vk::DeviceSize Size);
 
@@ -175,6 +203,8 @@ private:
 	// Submit a one‑time command buffer for graphics work and wait for completion
 	void SubmitGraphicsWork(std::function<void(vk::raii::CommandBuffer&)> RecordCommands);
 	
+	uint64_t SubmitBufferBatchedCopyAsync(std::vector<StagingBuffer> Stagings, std::vector<std::shared_ptr<UploadBufferResult>> Destinations, std::span<const vk::DeviceSize> Sizes);
+
 	std::unique_ptr<NormalMipResources> CreateNormalMipResources(vk::Image Image, vk::Format Format, uint32_t MipLevels);
 
 	void ValidateNormalMipUpload(const ImageUploadInfo& Info) const;
@@ -208,4 +238,9 @@ private:
 	vk::Pipeline NormalMipPipeline = nullptr;
 	vk::PipelineLayout NormalMipPipelineLayout = nullptr;
 	bool bNormalMipGenerationReady = false;
+
+	std::vector<PendingUpload> PendingUploads;
+
+	uint64_t LastUploadId = 0;
+
 };

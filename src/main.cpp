@@ -36,12 +36,6 @@ int main() {
 
             Engine.GetMainScene()->SetActiveCameraEntity(MainCamera);
 
-      /*      Entity* SunEntity = Engine.GetMainScene()->CreateEntity("Sun");
-            SunEntity->AddComponent<TransformComponent>();
-            auto* SunComp = SunEntity->AddComponent<DirectionalLightComponent>();
-            SunComp->SetIntensity(1.5f);
-            SunComp->SetColor(glm::vec3(1.0f, 0.95f, 0.85f));*/
-
             auto SceneDataHandle = Engine.GetResourceManager()->Load<GltfSceneData>("main_sponza/NewSponza_Main_glTF_003.gltf", *Engine.GetResourceManager(), GltfImportSettings(NormalGenerationSettings(NormalGenerationMode::RegenerateIfMissing)));
 
             if (SceneDataHandle.Get())
@@ -58,33 +52,8 @@ int main() {
                 Engine.GetResourceManager()->Reprocess<MeshData>(Mesh1ID, Options);
                 Engine.GetResourceManager()->Reprocess<MeshData>(Mesh2ID, Options);
 
-				// Collect light data from scene
-/*				for (Entity* E : Engine.GetMainScene()->GetAllEntities())
-				{
-					auto* TC = E->GetComponent<TransformComponent>();
-					if (!TC)
-					{
-						continue;
-					}
 
-					auto LightComponents = E->GetComponentsOfBaseType<DirectionalLightComponent>();
-
-                    if (LightComponents.size() > 0)
-                    {
-                       
-                        glm::quat CurrentRot = TC->GetWorldRotation();
-
-                        // Build a 90‑degree yaw quaternion (rotation around world Y)
-                        glm::quat YawDelta = glm::angleAxis(glm::radians(180.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-
-                        // Combine: apply yaw to the current rotation
-                        TC->SetRotation(YawDelta * CurrentRot);
-
-                    }
-				}*/
-
-
-                Entity* StoneEntity = Engine.GetMainScene()->GetEntityByName("walls_1stfloor_01_prim_1");
+               /* Entity* StoneEntity = Engine.GetMainScene()->GetEntityByName("walls_1stfloor_01_prim_1");
 
                 if (StoneEntity)
                 {
@@ -102,7 +71,7 @@ int main() {
 
                         Engine.GetResourceManager()->Reprocess<Material>(StoneMaterial->GetResourceID(), MaterialOptions);
                     }
-                }
+                }*/
 
                 Entity* SunEntity = Engine.GetMainScene()->GetEntityByName("SUN");
 
@@ -132,13 +101,6 @@ int main() {
                 }
 
             }
-
-            /*auto SceneLightsDataHandle = Engine.GetResourceManager()->Load<GltfSceneData>("pkg_d_10k_candles/NewSponza_4_Combined_glTF.gltf", *Engine.GetResourceManager());
-
-            if (SceneLightsDataHandle.Get())
-            {
-                Engine.GetMainScene()->InstantiateSceneFromData(*(SceneLightsDataHandle.Get()), *Engine.GetResourceManager());
-            }*/
         });
 
     Engine.Run();

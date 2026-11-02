@@ -279,6 +279,8 @@ void Renderer::RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData)
 	glm::vec2 SubmittedJitterUV = glm::vec2(0.0f);
 	glm::vec3 SubmittedCameraPosition = glm::vec3(0.0f);
 	
+	UploaderInstance->CollectCompletedUploads();
+
 	{
 		auto FrameScope = ProfilerInstance->BeginScope(Cmd, CurrentFrame, "TotalFrame");
 
@@ -527,7 +529,7 @@ void Renderer::RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData)
 			// Get GPU objects from cache (upload if necessary)
 			Mesh* GPUMesh = RenderCacheInstance->GetOrUploadMesh(MD->GetResourceID(), *MD);
 
-			if (!GPUMesh)
+			if (!GPUMesh || !GPUMesh->IsReady(*UploaderInstance))
 			{
 				continue;
 			}

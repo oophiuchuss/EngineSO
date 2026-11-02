@@ -38,22 +38,22 @@ public:
 	explicit Material(const std::string& InResourceID) : ResourceBase(InResourceID) {}
 
 	Material(
-		const std::string& ID,
+		const std::string&			ID,
 		MaterialType                InType,
 		const MaterialProperties&	InProperties,
 		ResourceHandle<TextureData> InAlbedo = {},
 		ResourceHandle<TextureData> InNormal = {},
 		ResourceHandle<TextureData> InMetallicRoughness = {},
 		ResourceHandle<TextureData> InOcclusion = {},
-		ResourceHandle<TextureData> InEmissive = {})
-		: ResourceBase(ID)
-		, Type(InType)
-		, Properties(InProperties)
-		, AlbedoTexture(std::move(InAlbedo))
-		, NormalTexture(std::move(InNormal))
-		, MetallicRoughnessTexture(std::move(InMetallicRoughness))
-		, OcclusionTexture(std::move(InOcclusion))
-		, EmissiveTexture(std::move(InEmissive))
+		ResourceHandle<TextureData> InEmissive = {}):
+		ResourceBase(ID),
+		Type(InType),
+		Properties(InProperties),
+		AlbedoTexture(std::move(InAlbedo)),
+		NormalTexture(std::move(InNormal)),
+		MetallicRoughnessTexture(std::move(InMetallicRoughness)),
+		OcclusionTexture(std::move(InOcclusion)),
+		EmissiveTexture(std::move(InEmissive))
 	{
 	}
 

@@ -44,6 +44,8 @@ import DirectionalShadowSettings;
 import MeshData;
 import TextureData;
 
+import EventBase;
+
 export class Renderer : public EventListener
 {
 public:

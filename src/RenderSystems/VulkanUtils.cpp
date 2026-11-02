@@ -111,7 +111,8 @@ void VulkanUtils::TransitionImageLayout(
         DstAccess = vk::AccessFlagBits::eShaderRead;                    // Allow shader reads
 
         // Pipeline stage syncronization
-        SrcStage = vk::PipelineStageFlagBits::eLateFragmentTests;       // After late fragment tests (depth writes)
+        SrcStage = vk::PipelineStageFlagBits::eEarlyFragmentTests |
+            vk::PipelineStageFlagBits::eLateFragmentTests;       // After late fragment tests (depth writes)
         DstStage = vk::PipelineStageFlagBits::eFragmentShader;          // Before fragment shader reads
     }
     // ShaderRead-to-ColorAttachment layout transition
