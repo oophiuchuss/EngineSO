@@ -40,7 +40,9 @@ struct PSOutput
 // Set 4: directional shadow state and depth map.
 [[vk::binding(0, 4)]] ConstantBuffer<DirectionalShadowUBO> uDirectionalShadow;
 
-[[vk::binding(1, 4)]] Sampler2D DirectionalShadowMapTexture;
+[[vk::binding(1, 4)]] Sampler2D RawDirectionalShadowMapTexture;
+
+[[vk::binding(2, 4)]] Sampler2DShadow ComparisonDirectionalShadowMapTexture;
 
 // Push constants
 struct LightingPushConstants
@@ -146,12 +148,15 @@ DirectionalShadowSample SampleDirectionalShadow(float3 WorldPosition)
 
     const float ReceiverDepth = ShadowNDC.z;
 
+    const float ReceiverBias = uDirectionalShadow.Parameters.y;
+    const float BiasedReceiverDepth = ReceiverDepth - ReceiverBias;
+
     if (!IsInsideDirectionalShadowVolume(ShadowUV, ReceiverDepth))
     {
         return Result;
     }
 
-    Result.StoredDepth = DirectionalShadowMapTexture.Sample(ShadowUV).r;
+    Result.StoredDepth = RawDirectionalShadowMapTexture.Sample(ShadowUV).r;
 
     const bool PCFEnabled = uDirectionalShadow.Controls.y != 0;
 
@@ -174,9 +179,7 @@ DirectionalShadowSample SampleDirectionalShadow(float3 WorldPosition)
         {
             const float2 Offset = float2(float(X), float(Y)) * InverseResolution;
 
-            const float StoredDepth = DirectionalShadowMapTexture.Sample(ShadowUV + Offset).r;
-
-            VisibilitySum += CompareDirectionalShadowDepth(ReceiverDepth, StoredDepth);
+            VisibilitySum += ComparisonDirectionalShadowMapTexture.SampleCmp(ShadowUV + Offset, BiasedReceiverDepth);
         }
     }
 
@@ -203,7 +206,7 @@ PSOutput main(PSInput input)
 
     if (uDirectionalShadow.Controls.w == DirectionalShadowDebugView_Depth)
     {
-        const float ShadowDepth = DirectionalShadowMapTexture.Sample(input.uv).r;
+        const float ShadowDepth = RawDirectionalShadowMapTexture.Sample(input.uv).r;
 
         output.outColor = float4(ShadowDepth, ShadowDepth, ShadowDepth, 1.0);
 

@@ -51,7 +51,9 @@ private:
 
     uint32_t FramesInFlight = 0;
 
-    vk::raii::Sampler Sampler = nullptr;
+    vk::raii::Sampler RawDepthSampler = nullptr;
+    vk::raii::Sampler ComparisonSampler = nullptr;
+
     vk::raii::DescriptorSetLayout DescriptorSetLayout = nullptr;
     vk::raii::DescriptorPool DescriptorPool = nullptr;
 

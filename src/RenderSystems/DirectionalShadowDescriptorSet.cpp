@@ -58,9 +58,24 @@ void DirectionalShadowDescriptorSet::Initialize(const DirectionalShadowMap& Shad
         .setMinLod(0.0f)
         .setMaxLod(0.0f);
 
-    Sampler = Device.createSampler(SamplerInfo);
+    vk::SamplerCreateInfo CompSamplerInfo;
 
-    const std::array<vk::DescriptorSetLayoutBinding, 2> Bindings =
+    CompSamplerInfo.setMagFilter(vk::Filter::eLinear)
+        .setMinFilter(vk::Filter::eLinear)
+        .setMipmapMode(vk::SamplerMipmapMode::eNearest)
+        .setAddressModeU(vk::SamplerAddressMode::eClampToBorder)
+        .setAddressModeV(vk::SamplerAddressMode::eClampToBorder)
+        .setAddressModeW(vk::SamplerAddressMode::eClampToBorder)
+        .setBorderColor(vk::BorderColor::eFloatOpaqueWhite)
+        .setCompareOp(vk::CompareOp::eLessOrEqual)
+        .setCompareEnable(VK_TRUE)
+        .setMinLod(0.0f)
+        .setMaxLod(0.0f);
+
+    RawDepthSampler = Device.createSampler(SamplerInfo);
+    ComparisonSampler = Device.createSampler(CompSamplerInfo);
+
+    const std::array<vk::DescriptorSetLayoutBinding, 3> Bindings =
     { {
         {
             0,
@@ -71,6 +86,12 @@ void DirectionalShadowDescriptorSet::Initialize(const DirectionalShadowMap& Shad
         },
         {
             1,
+            vk::DescriptorType::eCombinedImageSampler,
+            1,
+            vk::ShaderStageFlagBits::eFragment
+        },
+        {
+            2,
             vk::DescriptorType::eCombinedImageSampler,
             1,
             vk::ShaderStageFlagBits::eFragment
@@ -136,7 +157,7 @@ void DirectionalShadowDescriptorSet::CreateDescriptors()
         },
         {
             vk::DescriptorType::eCombinedImageSampler,
-            FramesInFlight
+            FramesInFlight * 2
         }
     } };
 
@@ -182,9 +203,13 @@ void DirectionalShadowDescriptorSet::UpdateImage(uint32_t FrameIndex, vk::ImageV
 {
     FrameResources& Frame = Frames.at(FrameIndex);
 
-    const vk::DescriptorImageInfo ImageInfo(*Sampler, ImageView, vk::ImageLayout::eShaderReadOnlyOptimal);
+    const vk::DescriptorImageInfo RawDepthImageInfo(*RawDepthSampler, ImageView, vk::ImageLayout::eShaderReadOnlyOptimal);
 
-    const vk::WriteDescriptorSet Write(*Frame.DescriptorSet, 1, 0, 1, vk::DescriptorType::eCombinedImageSampler, &ImageInfo);
+    const vk::WriteDescriptorSet RawDepthWrite(*Frame.DescriptorSet, 1, 0, 1, vk::DescriptorType::eCombinedImageSampler, &RawDepthImageInfo);
+    
+    const vk::DescriptorImageInfo ComparisonImageInfo(*ComparisonSampler, ImageView, vk::ImageLayout::eShaderReadOnlyOptimal);
 
-    Device.updateDescriptorSets(Write, {});
+    const vk::WriteDescriptorSet ComparisonWrite(*Frame.DescriptorSet, 2, 0, 1, vk::DescriptorType::eCombinedImageSampler, &ComparisonImageInfo);
+
+    Device.updateDescriptorSets({ RawDepthWrite, ComparisonWrite }, {});
 }
