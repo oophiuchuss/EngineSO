@@ -21,7 +21,7 @@ export struct DirectionalShadowSettings
     uint32_t Resolution = 2048;
 
     // Maximum camera-relative distance covered by the single shadow map.
-    float ShadowDistance = 50.0f;
+    float ShadowDistance = 20.0f;
 
     // Additional depth space for casters located behind the fitted receiver area.
     float DepthPadding = 20.0f;
