@@ -14,7 +14,9 @@ import MeshComponent;
 import TransformComponent;
 import CameraComponent;
 import DirectionalLightComponent;
+import ParticleEmitterComponent;
 import MeshData;
+import ParticleData;
 import Material;
 import MaterialProperties;
 import FlyCameraControllerComponent;
@@ -37,14 +39,14 @@ int main() {
             Engine.GetMainScene()->SetActiveCameraEntity(MainCamera);
 
             auto SceneDataHandle = Engine.GetResourceManager()->Load<GltfSceneData>("main_sponza/NewSponza_Main_glTF_003.gltf", *Engine.GetResourceManager(), GltfImportSettings(NormalGenerationSettings(NormalGenerationMode::RegenerateIfMissing)));
-
+            
             if (SceneDataHandle.Get())
             {
                 Engine.GetMainScene()->InstantiateSceneFromData(*(SceneDataHandle.Get()), *Engine.GetResourceManager());
 
-				MeshReprocessOptions Options;
-				Options.bRegenerateNormals = true;
-				Options.Technique = NormalGenerationTechnique::AreaWeighted;
+                MeshReprocessOptions Options;
+                Options.bRegenerateNormals = true;
+                Options.Technique = NormalGenerationTechnique::AreaWeighted;
                 
                 const std::string& Mesh1ID = Engine.GetMainScene()->GetEntityByName("decals_1st_floor")->GetComponent<MeshComponent>()->GetMeshData()->GetResourceID();
                 const std::string& Mesh2ID = Engine.GetMainScene()->GetEntityByName("decals_2nd_floor")->GetComponent<MeshComponent>()->GetMeshData()->GetResourceID();
@@ -52,8 +54,16 @@ int main() {
                 Engine.GetResourceManager()->Reprocess<MeshData>(Mesh1ID, Options);
                 Engine.GetResourceManager()->Reprocess<MeshData>(Mesh2ID, Options);
 
+                ResourceHandle<ParticleData> TestParticle = Engine.GetResourceManager()->Load<ParticleData>("TestParticle", 30, glm::vec3(0.0f, 1.0f, 0.0f), glm::vec2(10.0f), glm::vec4(1.0f));
 
-               /* Entity* StoneEntity = Engine.GetMainScene()->GetEntityByName("walls_1stfloor_01_prim_1");
+                Entity* TestParticlesEntity = Engine.GetMainScene()->CreateEntity("TestParticle");
+
+                ParticleEmitterComponent* Emitter = TestParticlesEntity->AddComponent<ParticleEmitterComponent>(TestParticle);
+                TransformComponent* TC = TestParticlesEntity->AddComponent<TransformComponent>();
+                TC->SetPosition(glm::vec3(0.0f, 30.0f, 0.0f));
+
+
+                /* Entity* StoneEntity = Engine.GetMainScene()->GetEntityByName("walls_1stfloor_01_prim_1");
 
                 if (StoneEntity)
                 {
@@ -101,6 +111,14 @@ int main() {
                 }
 
             }
+
+            SceneDataHandle = Engine.GetResourceManager()->Load<GltfSceneData>("pkg_a_curtains/NewSponza_Curtains_glTF.gltf", *Engine.GetResourceManager(), GltfImportSettings(NormalGenerationSettings(NormalGenerationMode::RegenerateIfMissing)));
+
+            if (SceneDataHandle.Get())
+            {
+                Engine.GetMainScene()->InstantiateSceneFromData(*(SceneDataHandle.Get()), *Engine.GetResourceManager());
+            }
+            
         });
 
     Engine.Run();

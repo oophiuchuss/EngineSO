@@ -43,6 +43,7 @@ import DirectionalShadowSettings;
 
 import MeshData;
 import TextureData;
+import ParticleData;
 
 import EventBase;
 
@@ -80,7 +81,9 @@ private:
 		std::vector<TextureData*>& TextureDataPtrs,
 		std::unordered_set<std::string>& SeenMeshes,
 		std::vector<std::string>& MeshIDs,
-		std::vector<const MeshData*>& MeshDataPtrs);
+		std::vector<const MeshData*>& MeshDataPtrs,
+		std::unordered_set<std::string>& SeenParticles,
+		std::vector<ParticleData::ParticleSpawnData>& Particles);
 
 	int ScorePhysicalDevice(const vk::raii::PhysicalDevice& Dev, const vk::raii::SurfaceKHR& Surface);
 

@@ -13,9 +13,11 @@ import DescriptorHeap;
 import Mesh;
 import Shader;
 import Texture;
+import GPUParticleSystem;
 import MeshData;
 import ShaderData;
 import TextureData;
+import ParticleData;
 
 export class RenderResourceCache
 {
@@ -33,8 +35,10 @@ public:
 
     Mesh* GetOrUploadMesh(const std::string& ID, const MeshData& Data);
     Shader* GetOrCompileShader(const std::string& ID, const ShaderData& Data);
+    GPUParticleSystem* GetOrUploadParticleSystem(const ParticleData::ParticleSpawnData& SpawnData);
 
     void GetOrUploadMeshBatch(const std::vector<std::string>& IDs, const std::vector<const MeshData*>& DataList);
+    void GetOrUploadParticleSystemBatch(const std::vector<ParticleData::ParticleSpawnData>& SpawnDataList);
 
     int GetOrUploadTexture2D(const std::string& ID, TextureData& Data);
     int GetOrUploadCubemap(const std::string& ID, TextureData& Data);
@@ -53,6 +57,12 @@ public:
     inline bool IsTextureCached(const std::string& ID) const
     {
         return TextureAllocationMap.find(ID) != TextureAllocationMap.end();
+    }
+
+    // TODO: maybe resolve in better way
+    inline bool IsParticleSystemCached(const std::string& ID) const
+    {
+        return GPUParticleSystemCache.find(ID) != GPUParticleSystemCache.end();
     }
 
     void Evict(const std::string& ID);
@@ -76,4 +86,5 @@ private:
     std::unordered_map<std::string, std::unique_ptr<Shader>> ShaderCache;
     std::unordered_map<std::string, std::unique_ptr<Texture>> TextureCache;
     std::unordered_map<std::string, TextureDescriptorAllocation> TextureAllocationMap;
+    std::unordered_map<std::string, std::unique_ptr<GPUParticleSystem>> GPUParticleSystemCache;
 };

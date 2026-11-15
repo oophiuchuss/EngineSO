@@ -14,6 +14,7 @@ import Material;
 import CameraComponent;
 import TransformComponent;
 import MeshComponent;
+import ParticleEmitterComponent;
 import DirectionalLightComponent;
 import PointLightComponent;
 import SpotLightComponent;
@@ -257,6 +258,26 @@ std::vector<Entity*> Scene::GetRenderableEntities() const
 		}
 
 		if (CurEntity->GetComponent<MeshComponent>() && CurEntity->GetComponent<TransformComponent>() )
+		{
+			RenderableEntities.push_back(CurEntity);
+		}
+	}
+
+	return RenderableEntities;
+}
+
+std::vector<Entity*> Scene::GetActiveParticleEmitterEntities() const
+{
+	std::vector<Entity*> RenderableEntities;
+
+	for (Entity* CurEntity : EntityList)
+	{
+		if (!CurEntity->IsActive())
+		{
+			continue;
+		}
+
+		if (CurEntity->GetComponent<ParticleEmitterComponent>() && CurEntity->GetComponent<TransformComponent>())
 		{
 			RenderableEntities.push_back(CurEntity);
 		}

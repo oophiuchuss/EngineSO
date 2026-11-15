@@ -56,6 +56,7 @@ public:
 	// Queries
 	inline std::vector<Entity*> GetAllEntities() const { return EntityList; }
 	std::vector<Entity*> GetRenderableEntities() const;
+	std::vector<Entity*> GetActiveParticleEmitterEntities() const;
 	Entity* GetEntityByName(const std::string& Name) const;
 
 	// Destruction

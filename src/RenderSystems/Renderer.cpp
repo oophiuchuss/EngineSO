@@ -59,6 +59,7 @@ import TemporalAASettingsChangedEvent;
 
 import MeshComponent;
 import TransformComponent;
+import ParticleEmitterComponent;
 import LightComponentBase;
 import DirectionalLightComponent;
 import SpotLightComponent;
@@ -66,9 +67,11 @@ import PointLightComponent;
 import MeshData;
 import ShaderData;
 import TextureData;
+import ParticleData;
 import Shader;
 import Mesh;
 import Texture;
+import GPUParticleSystem;
 import TextureSlots;
 import Material;
 import MaterialProperties;
@@ -592,6 +595,33 @@ void Renderer::RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData)
 				return DistA > DistB; // farthest first
 			});
 
+		const std::vector<Entity*> ParticleEmitters = SceneToRender->GetActiveParticleEmitterEntities();
+
+		for (Entity* E : ParticleEmitters)
+		{
+			ParticleEmitterComponent* PEC = E->GetComponent<ParticleEmitterComponent>();
+			TransformComponent* TC = E->GetComponent<TransformComponent>();
+
+			if (!PEC || !TC)
+			{
+				continue;
+
+			}
+
+			// Get GPU objects from cache (upload if necessary)
+			ParticleData::ParticleSpawnData SpawnData;
+			SpawnData.EmitterID = PEC->GetEmitterID();
+			SpawnData.InitialWorldPosition = TC->GetWorldPosition();
+			SpawnData.ParticleDataPreset = PEC->GetParticleData();
+
+			GPUParticleSystem* GPUParticle = RenderCacheInstance->GetOrUploadParticleSystem(SpawnData);
+
+			if (!GPUParticle || !GPUParticle->IsReady(*UploaderInstance))
+			{
+				continue;
+			}
+
+		}
 
 		GPUSceneInstance->Update(CurrentFrameData.FrameIndex, FrameObjects, FrameMaterials);
 
@@ -1454,10 +1484,12 @@ void Renderer::PreloadSceneResources(Scene& Scene)
 	std::vector<std::string> MeshIDs;
 	std::vector<const MeshData*> MeshDataPtrs;
 	std::unordered_set<std::string> SeenMeshes;
+	std::unordered_set<std::string> SeenParticles;
+	std::vector<ParticleData::ParticleSpawnData> Particles;
 
 	for (Entity* E : Scene.GetAllEntities())
 	{
-		CollectEntityResources(*E, SeenTextures, TextureIDs, TextureDataPtrs, SeenMeshes, MeshIDs, MeshDataPtrs);
+		CollectEntityResources(*E, SeenTextures, TextureIDs, TextureDataPtrs, SeenMeshes, MeshIDs, MeshDataPtrs, SeenParticles, Particles);
 	}
 
 	if (!MeshIDs.empty())
@@ -1469,6 +1501,11 @@ void Renderer::PreloadSceneResources(Scene& Scene)
 	{
 		std::cout << "[Renderer] Preloading " << TextureIDs.size() << " textures...\n";
 		RenderCacheInstance->GetOrUploadTexture2DBatch(TextureIDs, TextureDataPtrs);
+	}
+	if (!Particles.empty())
+	{
+		std::cout << "[Renderer] Preloading " << Particles.size() << " particle systems...\n";
+		RenderCacheInstance->GetOrUploadParticleSystemBatch(Particles);
 	}
 
 	PreloadSceneEnvironment(Scene);
@@ -1482,8 +1519,10 @@ void Renderer::PreloadEntityResources(Entity& Entity)
 	std::vector<std::string> MeshIDs;
 	std::vector<const MeshData*> MeshDataPtrs;
 	std::unordered_set<std::string> SeenMeshes;
+	std::unordered_set<std::string> SeenParticles;
+	std::vector<ParticleData::ParticleSpawnData> Particles;
 
-	CollectEntityResources(Entity, SeenTextures, TextureIDs, TextureDataPtrs, SeenMeshes, MeshIDs, MeshDataPtrs);
+	CollectEntityResources(Entity, SeenTextures, TextureIDs, TextureDataPtrs, SeenMeshes, MeshIDs, MeshDataPtrs, SeenParticles, Particles);
 
 	if (!MeshIDs.empty())
 	{
@@ -1492,6 +1531,10 @@ void Renderer::PreloadEntityResources(Entity& Entity)
 	if (!TextureIDs.empty())
 	{
 		RenderCacheInstance->GetOrUploadTexture2DBatch(TextureIDs, TextureDataPtrs);
+	}
+	if (!Particles.empty())
+	{
+		RenderCacheInstance->GetOrUploadParticleSystemBatch(Particles);
 	}
 }
 
@@ -1587,40 +1630,18 @@ void Renderer::CollectEntityResources(
 	std::vector<TextureData*>& TextureDataPtrs, 
 	std::unordered_set<std::string>& SeenMeshes, 
 	std::vector<std::string>& MeshIDs, 
-	std::vector<const MeshData*>& MeshDataPtrs)
+	std::vector<const MeshData*>& MeshDataPtrs,
+	std::unordered_set<std::string>& SeenParticles,
+	std::vector<ParticleData::ParticleSpawnData>& Particles)
 {
-	auto* MC = Entity.GetComponent<MeshComponent>();
-	if (!MC)
-	{
-		return;
-	}
-
-	// Mesh
-	const MeshData* MD = MC->GetMeshData();
-	if (MD && SeenMeshes.insert(MD->GetResourceID()).second)
-	{
-		if (!RenderCacheInstance->IsMeshCached(MD->GetResourceID()))
-		{
-			MeshIDs.push_back(MD->GetResourceID());
-			MeshDataPtrs.push_back(MD);
-		}
-	}
-
-	// Textures
-	const Material* Mat = MC->GetMaterial();
-	if (!Mat) 
-	{
-		return;
-	}
-
 	auto Collect = [&](const ResourceHandle<TextureData>& Handle)
 		{
 			TextureData* TD = Handle.Get();
-			if (!TD) 
+			if (!TD)
 			{
 				return;
 			}
-			if (!SeenTextures.insert(TD->GetResourceID()).second) 
+			if (!SeenTextures.insert(TD->GetResourceID()).second)
 			{
 				return;
 			}
@@ -1631,11 +1652,44 @@ void Renderer::CollectEntityResources(
 			}
 		};
 
-	Collect(Mat->GetAlbedoTexture());
-	Collect(Mat->GetNormalTexture());
-	Collect(Mat->GetMetallicRoughnessTexture());
-	Collect(Mat->GetOcclusionTexture());
-	Collect(Mat->GetEmissiveTexture());
+
+	// Mesh
+	auto* MC = Entity.GetComponent<MeshComponent>();
+	if (MC)
+	{
+		const MeshData* MD = MC->GetMeshData();
+		if (MD && SeenMeshes.insert(MD->GetResourceID()).second)
+		{
+			if (!RenderCacheInstance->IsMeshCached(MD->GetResourceID()))
+			{
+				MeshIDs.push_back(MD->GetResourceID());
+				MeshDataPtrs.push_back(MD);
+			}
+		}
+
+		// Textures
+		const Material* Mat = MC->GetMaterial();
+		if (Mat)
+		{
+			Collect(Mat->GetAlbedoTexture());
+			Collect(Mat->GetNormalTexture());
+			Collect(Mat->GetMetallicRoughnessTexture());
+			Collect(Mat->GetOcclusionTexture());
+			Collect(Mat->GetEmissiveTexture());
+		}
+	}
+	
+	auto* PEC = Entity.GetComponent<ParticleEmitterComponent>();
+	auto* TC = Entity.GetComponent<TransformComponent>();
+	if (PEC && TC)
+	{
+		const std::string& EmitterID = PEC->GetEmitterID();
+		const ParticleData* PD = PEC->GetParticleData();
+		if (PD && SeenParticles.insert(EmitterID).second)
+		{
+			Particles.push_back({EmitterID, PD, TC->GetWorldPosition()});
+		}
+	}
 }
 
 int Renderer::ScorePhysicalDevice(const vk::raii::PhysicalDevice& Dev, const vk::raii::SurfaceKHR& Surface)

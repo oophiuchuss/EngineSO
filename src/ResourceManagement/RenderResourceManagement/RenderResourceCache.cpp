@@ -10,9 +10,11 @@ module RenderResourceCache;
 import Mesh;
 import Shader;
 import Texture;
+import GPUParticleSystem;
 import MeshData;
 import ShaderData;
 import TextureData;
+import ParticleData;
 
 namespace
 {
@@ -128,6 +130,30 @@ Shader* RenderResourceCache::GetOrCompileShader(const std::string& ID, const Sha
     return Ptr;
 }
 
+GPUParticleSystem* RenderResourceCache::GetOrUploadParticleSystem(const ParticleData::ParticleSpawnData& SpawnData)
+{
+    if (SpawnData.EmitterID.empty())
+    {
+        return nullptr;
+    }
+
+    auto it = GPUParticleSystemCache.find(SpawnData.EmitterID);
+    if (it != GPUParticleSystemCache.end())
+    {
+        return it->second.get();
+    }
+
+    auto NewGPUParticleSystem = GPUParticleSystem::CreateFromSpawnData(Device, *UploaderPtr, SpawnData);
+    if (!NewGPUParticleSystem)
+    {
+        return nullptr;
+    }
+
+    GPUParticleSystem* Ptr = NewGPUParticleSystem.get();
+    GPUParticleSystemCache[SpawnData.EmitterID] = std::move(NewGPUParticleSystem);
+    return Ptr;
+}
+
 void RenderResourceCache::GetOrUploadMeshBatch(const std::vector<std::string>& IDs, const std::vector<const MeshData*>& DataList)
 {
     if (IDs.empty() || IDs.size() != DataList.size())
@@ -156,6 +182,38 @@ void RenderResourceCache::GetOrUploadMeshBatch(const std::vector<std::string>& I
     for (size_t i = 0; i < NewMeshes.size(); ++i)
     {
         MeshCache[NewIDs[i]] = std::move(NewMeshes[i]);
+    }
+}
+
+void RenderResourceCache::GetOrUploadParticleSystemBatch(const std::vector<ParticleData::ParticleSpawnData>& SpawnDataList)
+{
+    if (SpawnDataList.empty())
+    {
+        return;
+    }
+
+    std::vector<const ParticleData::ParticleSpawnData*> NewData;
+    for (size_t i = 0; i < SpawnDataList.size(); ++i)
+    {
+        if (!SpawnDataList[i].EmitterID.empty() && !IsParticleSystemCached(SpawnDataList[i].EmitterID))
+        {
+            NewData.push_back(&SpawnDataList[i]);
+        }
+    }
+
+    if (NewData.empty())
+    {
+        return;
+    }
+
+    auto NewGPUParticleSystems = GPUParticleSystem::CreateFromSpawnDataBatch(Device, *UploaderPtr, NewData);
+
+    for (size_t i = 0; i < NewGPUParticleSystems.size(); ++i)
+    {
+        if (NewGPUParticleSystems[i])
+        {
+            GPUParticleSystemCache[NewData[i]->EmitterID] = std::move(NewGPUParticleSystems[i]);
+        }
     }
 }
 
