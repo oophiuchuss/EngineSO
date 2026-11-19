@@ -10,6 +10,7 @@ export module RenderResourceCache;
 
 import VulkanUploader;
 import DescriptorHeap;
+import ParticleDescriptorHeap;
 import Mesh;
 import Shader;
 import Texture;
@@ -19,6 +20,14 @@ import ShaderData;
 import TextureData;
 import ParticleData;
 
+
+export struct CachedParticleSystem
+{
+    std::unique_ptr<GPUParticleSystem> ParticlePtr = nullptr;
+    int DescriptorSlot = -1;
+};
+
+
 export class RenderResourceCache
 {
 public:
@@ -26,16 +35,18 @@ public:
         const vk::raii::Device& Device,
         const vk::raii::PhysicalDevice& PhysicalDevice,
         VulkanUploader* Uploader,
-        DescriptorHeap* InDescriptorHeap)
+        DescriptorHeap* InDescriptorHeap,
+        ParticleDescriptorHeap* InParticleDescriptorHeapPtr)
 		: Device(Device), 
         PhysicalDevice(PhysicalDevice),
         UploaderPtr(Uploader),
-        DescriptorHeapPtr(InDescriptorHeap)
+        DescriptorHeapPtr(InDescriptorHeap),
+        ParticleDescriptorHeapPtr(InParticleDescriptorHeapPtr)
     {}
 
     Mesh* GetOrUploadMesh(const std::string& ID, const MeshData& Data);
     Shader* GetOrCompileShader(const std::string& ID, const ShaderData& Data);
-    GPUParticleSystem* GetOrUploadParticleSystem(const ParticleData::ParticleSpawnData& SpawnData);
+    const CachedParticleSystem* GetOrUploadParticleSystem(const ParticleData::ParticleSpawnData& SpawnData);
 
     void GetOrUploadMeshBatch(const std::vector<std::string>& IDs, const std::vector<const MeshData*>& DataList);
     void GetOrUploadParticleSystemBatch(const std::vector<ParticleData::ParticleSpawnData>& SpawnDataList);
@@ -81,10 +92,11 @@ private:
     const vk::raii::PhysicalDevice& PhysicalDevice;
     VulkanUploader* UploaderPtr;
     DescriptorHeap* DescriptorHeapPtr;
+	ParticleDescriptorHeap* ParticleDescriptorHeapPtr;
 
     std::unordered_map<std::string, std::unique_ptr<Mesh>> MeshCache;
     std::unordered_map<std::string, std::unique_ptr<Shader>> ShaderCache;
     std::unordered_map<std::string, std::unique_ptr<Texture>> TextureCache;
     std::unordered_map<std::string, TextureDescriptorAllocation> TextureAllocationMap;
-    std::unordered_map<std::string, std::unique_ptr<GPUParticleSystem>> GPUParticleSystemCache;
+    std::unordered_map<std::string, CachedParticleSystem> GPUParticleSystemCache;
 };

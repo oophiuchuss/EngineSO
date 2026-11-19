@@ -76,14 +76,14 @@ void ForwardTranslucencyPass::ExecuteMainLogic(vk::raii::CommandBuffer& Cmd, Ren
         return; // nothing to draw
     }
 
-    Cmd.setViewport(0, vk::Viewport(0.0f, 0.0f,
-        static_cast<float>(RenderArea.width),
-        static_cast<float>(RenderArea.height), 0.0f, 1.0f));
-
-    Cmd.setScissor(0, vk::Rect2D({ 0, 0 }, RenderArea));
-
     Resource* ColorRes = Graph.GetResource(ColorResourceName);
     Resource* DepthRes = Graph.GetResource(DepthResourceName);
+
+    Cmd.setViewport(0, vk::Viewport(0.0f, 0.0f,
+        static_cast<float>(ColorRes->Extent.width),
+        static_cast<float>(ColorRes->Extent.height), 0.0f, 1.0f));
+
+    Cmd.setScissor(0, vk::Rect2D({ 0, 0 }, ColorRes->Extent));
 
     GraphicsPipelineKey Key;
     Key.ShaderPtr = ShaderPtr;

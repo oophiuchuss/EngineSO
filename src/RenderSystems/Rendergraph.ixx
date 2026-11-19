@@ -70,6 +70,13 @@ public:
 
 	void Reset();
 
+	// Temporary fallback for passes that update the same image in sequence.
+	void SetUseRegistrationOrder(bool bEnabled)
+	{
+		bUseRegistrationOrder = bEnabled;
+		bIsPassesDirty = true;
+	}
+
 	void Execute(
 		vk::raii::CommandBuffer& CommandBuffer, 
 		vk::Queue Queue, 
@@ -123,6 +130,7 @@ public:
 		auto NewPass = std::make_unique<T>(Name, std::forward<Args>(args)...);
 		T* NewPassPtr = NewPass.get();
 		Passes[Name] = std::move(NewPass);
+		PassRegistrationOrder.push_back(Name);
 		bIsPassesDirty = true;
 
 		return NewPassPtr;
@@ -163,8 +171,10 @@ private:
 
 	std::unordered_map<std::string, Resource> Resources;						// All referenced resource
 	std::unordered_map<std::string, std::unique_ptr<RenderPassBase>> Passes;	// All rendering passes 
+	std::vector<std::string> PassRegistrationOrder;
 	std::vector<RenderPassBase*> SortedPasses;									// Optimal execution order
 	bool bIsPassesDirty = true;
+	bool bUseRegistrationOrder = false;
 
 	std::unordered_map<std::string, vk::Image> ExternalImages;
 	std::unordered_map<std::string, vk::ImageView> FrameExternalViews;

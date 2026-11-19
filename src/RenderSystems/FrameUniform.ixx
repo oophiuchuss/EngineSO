@@ -21,7 +21,11 @@ export struct CameraUniformData
     // View-projection used by the previous successfully submitted frame.
     glm::mat4 PreviousViewProj = glm::mat4(1.0f);
 
-	glm::vec4 CameraPos = glm::vec4(0.0f);	// xyz = position, w = unused
+	glm::vec4 CameraPos = glm::vec4(0.0f);	    // xyz = position, w = unused
+	
+    glm::vec4 CameraUpWS = glm::vec4(0.0f);	    // xyz = up vector, w = unused
+    
+    glm::vec4 CameraRightWS = glm::vec4(0.0f);	// xyz = right vector, w = unused
 
     glm::vec4 PreviousCameraPos = glm::vec4(0.0f);
 

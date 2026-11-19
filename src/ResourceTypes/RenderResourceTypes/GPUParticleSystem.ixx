@@ -33,6 +33,9 @@ public:
 
 	bool IsReady(const VulkanUploader& Uploader) const;
 
+	vk::Buffer GetBuffer() const { return *Resource->Buffer; }
+	vk::DeviceSize GetBufferSize() const { return sizeof(ParticleEntry) * ParticleCount; }
+	uint32_t GetParticleCount() const { return ParticleCount; }
 private:
 	// Private constructor to enforce creation through the factory method, ensuring proper Vulkan resource management
 	GPUParticleSystem(

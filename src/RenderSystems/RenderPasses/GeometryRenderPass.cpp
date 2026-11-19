@@ -119,19 +119,19 @@ void GeometryRenderPass::ExecuteMainLogic(vk::raii::CommandBuffer& Cmd, Rendergr
 		throw std::runtime_error("GPU scene buffer not set");
 	}
 
-	// Set dynamic states 
-	Cmd.setViewport(0, vk::Viewport(0.0f, 0.0f, 
-		static_cast<float>(RenderArea.width),
-		static_cast<float>(RenderArea.height), 0.0f, 1.0f));
-
-	Cmd.setScissor(0, vk::Rect2D({ 0, 0 }, RenderArea));
-
 	Resource* Albedo = Graph.GetResource(GBufferAlbedoResourceName);
 	Resource* Normal = Graph.GetResource(GBufferNormalResourceName);
 	Resource* MetalRough = Graph.GetResource(GBufferMetalRoughResourceName);
 	Resource* Emissive = Graph.GetResource(GBufferEmissiveResourceName);
 	Resource* Velocity = Graph.GetResource(GBufferVelocityResourceName);
 	Resource* Depth = Graph.GetResource(GBufferDepthResourceName);
+
+	// Set dynamic states 
+	Cmd.setViewport(0, vk::Viewport(0.0f, 0.0f, 
+		static_cast<float>(Albedo->Extent.width),
+		static_cast<float>(Albedo->Extent.height), 0.0f, 1.0f));
+
+	Cmd.setScissor(0, vk::Rect2D({ 0, 0 }, Albedo->Extent));
 
 	// Build the base key from resource formats — same for every mesh this pass
 	GraphicsPipelineKey Key;

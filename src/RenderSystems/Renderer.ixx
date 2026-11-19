@@ -30,6 +30,7 @@ import TemporalAAHistory;
 import TemporalAADescriptorSet;
 import DirectionalShadowMap;
 import DirectionalShadowDescriptorSet;
+import ParticleDescriptorHeap;
 
 import Shader;
 import PostProcessSettings;
@@ -158,6 +159,7 @@ private:
 	std::unique_ptr<GBufferDescriptorSet>			GBufferDescSet;
 	std::unique_ptr<SingleTextureDescriptorSet>		PostProcessDesc;
 	std::unique_ptr<LightBuffer>					LightBufferInstance;
+	std::unique_ptr<ParticleDescriptorHeap>			ParticleDescriptorHeapInstance;
 	std::unique_ptr<TemporalAAHistory>				TemporalHistory;
 	std::unique_ptr<TemporalAADescriptorSet>		TemporalAADesc;
 	std::unique_ptr<DirectionalShadowMap>			DirectionalShadowMapInstance;

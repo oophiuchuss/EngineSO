@@ -19,3 +19,8 @@ export struct NormalMipPushConstants
 	uint32_t AddressModeU;
 	uint32_t AddressModeV;
 };
+
+export struct ParticlePushConstants
+{
+	uint32_t EmitterIndex = 0;
+};

@@ -77,6 +77,7 @@ void Rendergraph::Reset()
 	// RAII -based resource cleanup (automatic when objects go out of scope)
 	Resources.clear();
 	Passes.clear();
+	PassRegistrationOrder.clear();
 	SortedPasses.clear();
 	CurrentLayouts.clear();
     ExternalImages.clear();
@@ -109,6 +110,20 @@ void Rendergraph::Execute(
     // Pass execution with dependency-sage order
     for (const auto& CurPass: SortedPasses)
     {
+        if (bUseRegistrationOrder)
+        {
+            // Same-layout attachment accesses still need synchronization between passes.
+            // Replace this conservative dependency when resource-access tracking is added.
+            const vk::MemoryBarrier Barrier(
+                vk::AccessFlagBits::eMemoryWrite,
+                vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite);
+
+            CommandBuffer.pipelineBarrier(
+                vk::PipelineStageFlagBits::eAllCommands,
+                vk::PipelineStageFlagBits::eAllCommands,
+                {}, Barrier, {}, {});
+        }
+
         // Transition input resources to shader-readable layouts
         for (const ResourceUsage& Usage : CurPass->GetInputs())
         {
@@ -289,6 +304,7 @@ void Rendergraph::RemoveRenderPass(const std::string& Name)
     if (it != Passes.end())
     {
         Passes.erase(it);
+        std::erase(PassRegistrationOrder, Name);
         bIsPassesDirty = true;
     }
 }
@@ -296,6 +312,15 @@ void Rendergraph::RemoveRenderPass(const std::string& Name)
 void Rendergraph::SortPasses()
 {
     SortedPasses.clear();
+
+    if (bUseRegistrationOrder)
+    {
+        for (const std::string& Name : PassRegistrationOrder)
+        {
+            SortedPasses.push_back(Passes.at(Name).get());
+        }
+        return;
+    }
 
     // Build dependency graph: For each pass, list of passes it depends on (writers of its inputs)
     std::unordered_map<std::string, std::vector<std::string>> Dependencies;

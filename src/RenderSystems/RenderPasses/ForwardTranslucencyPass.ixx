@@ -26,8 +26,6 @@ public:
         GPUSceneBuffer* InGPUScene,
         LightBuffer* InLightBuffer);
 
-    void SetRenderArea(vk::Extent2D InRenderArea) { RenderArea = InRenderArea; }
-
 protected:
     void BeginPass(vk::raii::CommandBuffer& Cmd, Rendergraph& Graph, FrameData& CurrentFrameData) override;
     void ExecuteMainLogic(vk::raii::CommandBuffer& Cmd, Rendergraph& Graph, FrameData& CurrentFrameData) override;
@@ -43,6 +41,4 @@ private:
     DescriptorHeap* DescriptorHeapPtr = nullptr;
     GPUSceneBuffer* GPUScenePtr = nullptr;
     LightBuffer* LightBufferPtr = nullptr;
-
-    vk::Extent2D RenderArea = { 1280, 720 };
 };

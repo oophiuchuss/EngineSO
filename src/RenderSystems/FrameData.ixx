@@ -9,6 +9,7 @@ export module FrameData;
 
 import Geometry;
 import Mesh;
+import GPUParticleSystem;
 import FrameUniform;
 
 import RenderDebugSettings;
@@ -22,6 +23,12 @@ export struct RenderableMesh
     uint32_t ObjectIndex = 0; // index into this frame's ObjectData/MaterialData SSBOs
 };
 
+export struct RenderableParticle
+{
+    const GPUParticleSystem* GPUParticle = nullptr;
+	int DescriptorHeapSlot = -1; // index into the particle descriptor heap
+};
+
 export struct FrameData
 {
     uint32_t FrameIndex = 0;
@@ -32,6 +39,7 @@ export struct FrameData
     std::vector<RenderableMesh> Renderables;
     std::vector<RenderableMesh> TranslucentRenderables;
     std::vector<RenderableMesh> ShadowCasters;
+    std::vector<RenderableParticle> ParticleRenderables;
 
     CameraUniformData Camera;
     EnvironmentUniformData Environment;

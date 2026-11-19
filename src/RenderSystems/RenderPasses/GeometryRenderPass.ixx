@@ -31,8 +31,6 @@ public:
 		DescriptorHeap* InDescriptorHeap,
 		GPUSceneBuffer* InGPUScene);
 
-	void SetRenderArea(vk::Extent2D InRenderArea) { RenderArea = InRenderArea; }
-
 protected:
 	virtual void BeginPass(vk::raii::CommandBuffer& Cmd, Rendergraph& Graph, FrameData& CurrentFrameData) override;
 	
@@ -53,6 +51,4 @@ private:
 	FrameUniformBuffer* FrameUniformsPtr = nullptr;
 	DescriptorHeap* DescriptorHeapPtr = nullptr;
 	GPUSceneBuffer* GPUScenePtr = nullptr;
-
-	vk::Extent2D RenderArea = { 1280, 720 }; // Default render area, updated by Renderer
 };

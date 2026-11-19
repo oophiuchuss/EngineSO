@@ -40,6 +40,7 @@ import SceneEnvironment;
 import GeometryRenderPass;
 import DirectionalShadowPass;
 import LightingPass;
+import ParticleDrawPass;
 import ForwardTranslucencyPass;
 import TemporalAAPass;
 import PostProcessPass;
@@ -139,11 +140,16 @@ Renderer::Renderer(
 		MAX_FRAMES_IN_FLIGHT,
 		128);	// TODO: MaxLights should be handled better
 
+	ParticleDescriptorHeapInstance = std::make_unique<ParticleDescriptorHeap>(
+		Device,
+		64);	// TODO: Max particle emitters hard-coded for now
+
 	RenderCacheInstance = std::make_unique<RenderResourceCache>(
 		Device, 
 		PhysicalDevice,
 		UploaderInstance.get(),
-		DescriptorHeapInstance.get());
+		DescriptorHeapInstance.get(),
+		ParticleDescriptorHeapInstance.get());
 
 	PipelineCacheInstance = std::make_unique<PipelineCache>(
 		Device, 
@@ -377,11 +383,13 @@ void Renderer::RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData)
 			const glm::vec2 JitterNDC = CurrentJitterUV * 2.0f;
 			const glm::mat4 JitteredProjection = ApplyProjectionJitter(BaseProjection, JitterNDC);
 			const glm::mat4 CurrentViewProjection = JitteredProjection * View;
-
+			const glm::quat CurrentCameraRotation = CamTrans->GetWorldRotation();
 			CurrentUniformData.Camera.ViewProj = CurrentViewProjection;
 			CurrentUniformData.Camera.InverseViewProj = glm::inverse(CurrentViewProjection);
 			CurrentUniformData.Camera.PreviousViewProj = TemporalState.ResolvePreviousViewProjection(CurrentViewProjection);
 			CurrentUniformData.Camera.CameraPos = glm::vec4(CamTrans->GetWorldPosition(), 1.0f);
+			CurrentUniformData.Camera.CameraUpWS = glm::vec4(CurrentCameraRotation * glm::vec3(0.0f, 1.0f, 0.0f), 0.0f);
+			CurrentUniformData.Camera.CameraRightWS = glm::vec4(CurrentCameraRotation * glm::vec3(1.0f, 0.0f, 0.0f), 0.0f);
 			CurrentUniformData.Camera.PreviousCameraPos = glm::vec4(PreviousCameraPosition, 1.0f);
 			CurrentUniformData.Camera.TemporalJitterUV = glm::vec4(CurrentJitterUV, PreviousJitterUV);
 
@@ -614,30 +622,17 @@ void Renderer::RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData)
 			SpawnData.InitialWorldPosition = TC->GetWorldPosition();
 			SpawnData.ParticleDataPreset = PEC->GetParticleData();
 
-			GPUParticleSystem* GPUParticle = RenderCacheInstance->GetOrUploadParticleSystem(SpawnData);
+			const CachedParticleSystem* GPUParticle = RenderCacheInstance->GetOrUploadParticleSystem(SpawnData);
 
-			if (!GPUParticle || !GPUParticle->IsReady(*UploaderInstance))
+			if (!GPUParticle || !GPUParticle->ParticlePtr || GPUParticle->DescriptorSlot < 0 || !GPUParticle->ParticlePtr->IsReady(*UploaderInstance))
 			{
 				continue;
 			}
 
+			CurrentFrameData.ParticleRenderables.emplace_back(GPUParticle->ParticlePtr.get(), GPUParticle->DescriptorSlot);
 		}
 
 		GPUSceneInstance->Update(CurrentFrameData.FrameIndex, FrameObjects, FrameMaterials);
-
-		// TODO: make better handling of this
-		GeometryRenderPass* GPass = dynamic_cast<GeometryRenderPass*>(RendergraphInstance->GetRenderPass("GeometryPass"));
-		if (GPass)
-		{
-			GPass->SetRenderArea(SwapchainExtent);
-		}
-		
-		// TODO: make better handling of this
-		ForwardTranslucencyPass* TransPass = dynamic_cast<ForwardTranslucencyPass*>(RendergraphInstance->GetRenderPass("ForwardTranslucencyPass"));
-		if (TransPass)
-		{
-			TransPass->SetRenderArea(SwapchainExtent);
-		}
 
 		// Collect light data from scene
 		// TODO: make better gathering, maybe throuhg registration
@@ -1021,6 +1016,7 @@ void Renderer::CreateLogicalDevice()
 
 	vk::PhysicalDeviceFeatures EnabledFeatures{};
 	EnabledFeatures.samplerAnisotropy = VK_TRUE;
+	EnabledFeatures.shaderStorageBufferArrayDynamicIndexing = VK_TRUE;
 
 	vk::DeviceCreateInfo DeviceCreateInfo({}, QueueCreateInfos, {}, DeviceExtensions, &EnabledFeatures);
 
@@ -1225,6 +1221,9 @@ void Renderer::CreateSyncObjects()
 
 void Renderer::SetupRenderPasses()
 {
+	// Temporary until the graph can distinguish successive writes to the same image.
+	RendergraphInstance->SetUseRegistrationOrder(true);
+
 	RendergraphInstance->ImportExternalImage(
 		"Swapchain",
 		SwapchainImageFormat,
@@ -1430,6 +1429,16 @@ void Renderer::SetupRenderPasses()
 		DirectionalShadowDesc.get(),
 		LightingShader,
 		PipelineCacheInstance.get());
+
+	Shader* ParticleShader = LoadShader("particle_billboard");
+	RendergraphInstance->AddRenderPass<ParticleDrawPass>(
+		"ParticleDrawPass",
+		"Main_Color",
+		"Main_Depth",
+		ParticleShader,
+		PipelineCacheInstance.get(),
+		FrameUniforms.get(),
+		ParticleDescriptorHeapInstance.get());
 
 	Shader* TranslucencyShader = LoadShader("forward_translucency");
 
@@ -1699,6 +1708,12 @@ int Renderer::ScorePhysicalDevice(const vk::raii::PhysicalDevice& Dev, const vk:
 
 	// Hard requirement — a device without this feature can't run the engine's texture pipeline correctly (anisotropic filtering assumed available).
 	if (!Features.samplerAnisotropy)
+	{
+		return -1; // disqualify this device entirely, same effect as missing graphics/present support
+	}
+	
+	// Hard requirement — a device without this feature can't run the engine's dynamic indexing of storage-buffer descriptor arrays correctly
+	if (!Features.shaderStorageBufferArrayDynamicIndexing)
 	{
 		return -1; // disqualify this device entirely, same effect as missing graphics/present support
 	}

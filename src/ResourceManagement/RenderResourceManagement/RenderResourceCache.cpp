@@ -76,6 +76,39 @@ namespace
         DescriptorHeap* Heap = nullptr;
         TextureDescriptorAllocation Allocation;
     };
+
+    class ParticleDescriptorAllocationGuard
+    {
+    public:
+        ParticleDescriptorAllocationGuard(
+            ParticleDescriptorHeap& InHeap,
+            int InSlot) :
+            Heap(&InHeap),
+            Slot(InSlot)
+        {
+        }
+
+        ParticleDescriptorAllocationGuard(const ParticleDescriptorAllocationGuard&) = delete;
+
+        ParticleDescriptorAllocationGuard& operator=(const ParticleDescriptorAllocationGuard&) = delete;
+
+        ~ParticleDescriptorAllocationGuard()
+        {
+            if (Heap && Slot >= 0)
+            {
+                Heap->FreeSlot(Slot);
+            }
+        }
+
+        void Release()
+        {
+            Heap = nullptr;
+        }
+
+    private:
+        ParticleDescriptorHeap* Heap = nullptr;
+        int Slot = -1;
+    };
 }
 
 Mesh* RenderResourceCache::GetOrUploadMesh(const std::string& ID, const MeshData& Data)
@@ -130,7 +163,7 @@ Shader* RenderResourceCache::GetOrCompileShader(const std::string& ID, const Sha
     return Ptr;
 }
 
-GPUParticleSystem* RenderResourceCache::GetOrUploadParticleSystem(const ParticleData::ParticleSpawnData& SpawnData)
+const CachedParticleSystem* RenderResourceCache::GetOrUploadParticleSystem(const ParticleData::ParticleSpawnData& SpawnData)
 {
     if (SpawnData.EmitterID.empty())
     {
@@ -140,7 +173,7 @@ GPUParticleSystem* RenderResourceCache::GetOrUploadParticleSystem(const Particle
     auto it = GPUParticleSystemCache.find(SpawnData.EmitterID);
     if (it != GPUParticleSystemCache.end())
     {
-        return it->second.get();
+        return &it->second;
     }
 
     auto NewGPUParticleSystem = GPUParticleSystem::CreateFromSpawnData(Device, *UploaderPtr, SpawnData);
@@ -148,10 +181,22 @@ GPUParticleSystem* RenderResourceCache::GetOrUploadParticleSystem(const Particle
     {
         return nullptr;
     }
+    
+    int ParticleDescriptorSlot = ParticleDescriptorHeapPtr->AllocateSlot();
+    if(ParticleDescriptorSlot < 0)
+    {
+        return nullptr;
+    }
 
-    GPUParticleSystem* Ptr = NewGPUParticleSystem.get();
-    GPUParticleSystemCache[SpawnData.EmitterID] = std::move(NewGPUParticleSystem);
-    return Ptr;
+	ParticleDescriptorAllocationGuard Guard(*ParticleDescriptorHeapPtr, ParticleDescriptorSlot);
+
+	ParticleDescriptorHeapPtr->WriteSlot(ParticleDescriptorSlot, NewGPUParticleSystem->GetBuffer(), NewGPUParticleSystem->GetBufferSize());
+
+    GPUParticleSystemCache[SpawnData.EmitterID] = CachedParticleSystem(std::move(NewGPUParticleSystem), ParticleDescriptorSlot);
+	
+    Guard.Release();
+
+    return &GPUParticleSystemCache[SpawnData.EmitterID];
 }
 
 void RenderResourceCache::GetOrUploadMeshBatch(const std::vector<std::string>& IDs, const std::vector<const MeshData*>& DataList)
@@ -197,7 +242,15 @@ void RenderResourceCache::GetOrUploadParticleSystemBatch(const std::vector<Parti
     {
         if (!SpawnDataList[i].EmitterID.empty() && !IsParticleSystemCached(SpawnDataList[i].EmitterID))
         {
-            NewData.push_back(&SpawnDataList[i]);
+			// Check if this EmitterID is already in NewData to avoid duplicates
+			auto It = std::find_if(NewData.begin(), NewData.end(), [&](const ParticleData::ParticleSpawnData* Existing) {
+                return Existing->EmitterID == SpawnDataList[i].EmitterID;
+                });
+
+            if (It == NewData.end())
+            {
+                NewData.push_back(&SpawnDataList[i]);
+            }
         }
     }
 
@@ -210,10 +263,24 @@ void RenderResourceCache::GetOrUploadParticleSystemBatch(const std::vector<Parti
 
     for (size_t i = 0; i < NewGPUParticleSystems.size(); ++i)
     {
-        if (NewGPUParticleSystems[i])
+        if (!NewGPUParticleSystems[i])
         {
-            GPUParticleSystemCache[NewData[i]->EmitterID] = std::move(NewGPUParticleSystems[i]);
+            continue;
         }
+
+        int ParticleDescriptorSlot = ParticleDescriptorHeapPtr->AllocateSlot();
+        if (ParticleDescriptorSlot < 0)
+        {
+            continue;
+        }
+
+        ParticleDescriptorAllocationGuard Guard(*ParticleDescriptorHeapPtr, ParticleDescriptorSlot);
+
+        ParticleDescriptorHeapPtr->WriteSlot(ParticleDescriptorSlot, NewGPUParticleSystems[i]->GetBuffer(), NewGPUParticleSystems[i]->GetBufferSize());
+
+        GPUParticleSystemCache[NewData[i]->EmitterID] = CachedParticleSystem(std::move(NewGPUParticleSystems[i]), ParticleDescriptorSlot);
+
+        Guard.Release();
     }
 }
 
