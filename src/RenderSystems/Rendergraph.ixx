@@ -138,6 +138,8 @@ public:
 
 	void RemoveRenderPass(const std::string& Name);
 
+	void AddPassDependency(const std::string& PassName, const std::string& PrerequisiteName);
+
 	inline RenderPassBase* GetRenderPass(const std::string& Name)
 	{
 		auto it = Passes.find(Name);
@@ -169,10 +171,22 @@ private:
 		std::unordered_set<std::string>& Visited,
 		std::unordered_set<std::string>& Visiting);
 
-	std::unordered_map<std::string, Resource> Resources;						// All referenced resource
-	std::unordered_map<std::string, std::unique_ptr<RenderPassBase>> Passes;	// All rendering passes 
+	bool HasDependencyPath(
+		const std::string& PassName,
+		const std::string& PrerequisiteName,
+		const std::unordered_map<std::string, std::vector<std::string>>&Dependencies) const;
+	
+	bool HasDependencyPathRecursive(
+		const std::string& PassName,
+		const std::string& PrerequisiteName,
+		const std::unordered_map<std::string, std::vector<std::string>>&Dependencies,
+		std::unordered_set<std::string>& Visited) const;
+
+	std::unordered_map<std::string, Resource> Resources;							// All referenced resource
+	std::unordered_map<std::string, std::unique_ptr<RenderPassBase>> Passes;		// All rendering passes 
+	std::unordered_map<std::string, std::vector<std::string>> PrerequisitePasses;	// Mapping of pass names to their prerequisite pass names 
 	std::vector<std::string> PassRegistrationOrder;
-	std::vector<RenderPassBase*> SortedPasses;									// Optimal execution order
+	std::vector<RenderPassBase*> SortedPasses;										// Optimal execution order
 	bool bIsPassesDirty = true;
 	bool bUseRegistrationOrder = false;
 

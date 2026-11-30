@@ -1221,8 +1221,7 @@ void Renderer::CreateSyncObjects()
 
 void Renderer::SetupRenderPasses()
 {
-	// Temporary until the graph can distinguish successive writes to the same image.
-	RendergraphInstance->SetUseRegistrationOrder(true);
+	RendergraphInstance->SetUseRegistrationOrder(false);
 
 	RendergraphInstance->ImportExternalImage(
 		"Swapchain",
@@ -1483,6 +1482,11 @@ void Renderer::SetupRenderPasses()
 	RendergraphInstance->AddRenderPass<ImGuiRenderPass>(
 		"ImGuiPass",
 		"Swapchain");
+
+	RendergraphInstance->AddPassDependency("ParticleDrawPass", "LightPass");
+	RendergraphInstance->AddPassDependency("ForwardTranslucencyPass", "ParticleDrawPass");
+	RendergraphInstance->AddPassDependency("TemporalAAPass", "ForwardTranslucencyPass");
+	RendergraphInstance->AddPassDependency("ImGuiPass", "PostProcess");
 }
 
 void Renderer::PreloadSceneResources(Scene& Scene)

@@ -79,6 +79,7 @@ void Rendergraph::Reset()
 	Passes.clear();
 	PassRegistrationOrder.clear();
 	SortedPasses.clear();
+	PrerequisitePasses.clear();
 	CurrentLayouts.clear();
     ExternalImages.clear();
     FrameExternalViews.clear();
@@ -110,19 +111,16 @@ void Rendergraph::Execute(
     // Pass execution with dependency-sage order
     for (const auto& CurPass: SortedPasses)
     {
-        if (bUseRegistrationOrder)
-        {
-            // Same-layout attachment accesses still need synchronization between passes.
-            // Replace this conservative dependency when resource-access tracking is added.
-            const vk::MemoryBarrier Barrier(
-                vk::AccessFlagBits::eMemoryWrite,
-                vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite);
+        // Same-layout attachment accesses still need synchronization between passes.
+        // Replace this conservative dependency when resource-access tracking is added.
+        const vk::MemoryBarrier Barrier(
+            vk::AccessFlagBits::eMemoryWrite,
+            vk::AccessFlagBits::eMemoryRead | vk::AccessFlagBits::eMemoryWrite);
 
-            CommandBuffer.pipelineBarrier(
-                vk::PipelineStageFlagBits::eAllCommands,
-                vk::PipelineStageFlagBits::eAllCommands,
-                {}, Barrier, {}, {});
-        }
+        CommandBuffer.pipelineBarrier(
+            vk::PipelineStageFlagBits::eAllCommands,
+            vk::PipelineStageFlagBits::eAllCommands,
+            {}, Barrier, {}, {});
 
         // Transition input resources to shader-readable layouts
         for (const ResourceUsage& Usage : CurPass->GetInputs())
@@ -305,8 +303,48 @@ void Rendergraph::RemoveRenderPass(const std::string& Name)
     {
         Passes.erase(it);
         std::erase(PassRegistrationOrder, Name);
+        
+		PrerequisitePasses.erase(Name);
+		for (auto PrerequisiteIt = PrerequisitePasses.begin(); PrerequisiteIt != PrerequisitePasses.end(); PrerequisiteIt++)
+		{
+			auto DepIt = std::find(PrerequisiteIt->second.begin(), PrerequisiteIt->second.end(), Name);
+            if (DepIt != PrerequisiteIt->second.end())
+            {
+                PrerequisiteIt->second.erase(DepIt);
+            }
+		}
+
         bIsPassesDirty = true;
     }
+}
+
+void Rendergraph::AddPassDependency(const std::string& PassName, const std::string& PrerequisiteName)
+{
+	if (PassName == PrerequisiteName)
+	{
+		throw std::invalid_argument("Rendergraph cannot add a dependency from a pass to itself: " + PassName);
+	}
+
+	auto PassIt = Passes.find(PassName);
+	if (PassIt == Passes.end())
+	{
+		throw std::runtime_error("Rendergraph cannot add dependency: pass not found: " + PassName);
+	}
+
+	auto PrerequisiteIt = Passes.find(PrerequisiteName);
+	if (PrerequisiteIt == Passes.end())
+	{
+		throw std::runtime_error("Rendergraph cannot add dependency: prerequisite pass not found: " + PrerequisiteName);
+	}
+
+	if (std::find(PrerequisitePasses[PassName].begin(), PrerequisitePasses[PassName].end(), PrerequisiteName) != PrerequisitePasses[PassName].end())
+	{
+		return; // Dependency already exists, no need to add again
+	}
+
+	PrerequisitePasses[PassName].push_back(PrerequisiteName);
+
+	bIsPassesDirty = true;
 }
 
 void Rendergraph::SortPasses()
@@ -323,8 +361,7 @@ void Rendergraph::SortPasses()
     }
 
     // Build dependency graph: For each pass, list of passes it depends on (writers of its inputs)
-    std::unordered_map<std::string, std::vector<std::string>> Dependencies;
-    std::unordered_map<std::string, std::vector<std::string>> Dependents;   // optional, not used in sort
+    std::unordered_map<std::string, std::vector<std::string>> Dependencies = PrerequisitePasses;
 
     std::unordered_map<std::string, std::vector<std::string>> ResourceWriters;
 
@@ -344,13 +381,16 @@ void Rendergraph::SortPasses()
             auto It = ResourceWriters.find(Input.Name);
             if (It != ResourceWriters.end())
             {
-                // A pass that both reads and writes the same resource must depend on every other writer of that resource
-                for (const std::string& Writer : It->second)
+                if (It->second.size() == 1)
                 {
+                    const std::string& Writer = It->second[0];
                     if (Writer != CurName)
                     {
-                        Dependencies[CurName].push_back(Writer);
-                        Dependents[Writer].push_back(CurName);
+						auto DepIt = std::find(Dependencies[CurName].begin(), Dependencies[CurName].end(), Writer);
+						if (DepIt == Dependencies[CurName].end())
+						{
+							Dependencies[CurName].push_back(Writer);
+						}
                     }
                 }
             }
@@ -369,6 +409,37 @@ void Rendergraph::SortPasses()
         }
     }
 
+
+    // Validate resources whose ordering cannot be inferred automatically
+    for (const auto& [ResourceName, Writers] : ResourceWriters)
+    {
+        if (Writers.size() < 2)
+        {
+            continue;
+        }
+
+		for (const std::string& WriterName : Writers)
+		{
+			for (const auto& [AccessingPassName, AccessingPass] : Passes)
+			{
+				if (WriterName == AccessingPassName)
+				{
+					continue;
+				}
+
+                if (std::find_if(AccessingPass->GetInputs().begin(), AccessingPass->GetInputs().end(), [&ResourceName](const ResourceUsage& Input) { return Input.Name == ResourceName; }) == AccessingPass->GetInputs().end() &&
+                    std::find_if(AccessingPass->GetOutputs().begin(), AccessingPass->GetOutputs().end(), [&ResourceName](const ResourceUsage& Output) { return Output.Name == ResourceName; }) == AccessingPass->GetOutputs().end())
+                {
+					continue;
+                }
+
+				if (HasDependencyPath(WriterName, AccessingPassName, Dependencies) == false && HasDependencyPath(AccessingPassName, WriterName, Dependencies) == false)
+				{
+                    throw std::runtime_error("Ambiguous ordering for resource '" + ResourceName + "' between passes '" + WriterName + "' and '" + AccessingPassName + "'");
+				}
+			}
+		}
+    }
 }
 
 void Rendergraph::TopologicalSort(const std::string& Name, const std::unordered_map<std::string, std::vector<std::string>>& Dependencies, std::unordered_set<std::string>& Visited, std::unordered_set<std::string>& Visiting)
@@ -402,4 +473,40 @@ void Rendergraph::TopologicalSort(const std::string& Name, const std::unordered_
     Visited.insert(Name);
 
     SortedPasses.push_back(Passes[Name].get());
+}
+
+bool Rendergraph::HasDependencyPath(const std::string& PassName, const std::string& PrerequisiteName, const std::unordered_map<std::string, std::vector<std::string>>& Dependencies) const
+{
+	std::unordered_set<std::string> Visited;
+
+	return HasDependencyPathRecursive(PassName, PrerequisiteName, Dependencies, Visited);
+}
+
+bool Rendergraph::HasDependencyPathRecursive(const std::string& PassName, const std::string& PrerequisiteName, const std::unordered_map<std::string, std::vector<std::string>>& Dependencies, std::unordered_set<std::string>& Visited) const
+{
+    auto It = Dependencies.find(PassName);
+    if (It != Dependencies.end())
+    {
+        for (const auto& Dep : It->second)
+        {
+			if (Visited.count(Dep))
+			{
+				continue; // Already visited this node, skip to avoid cycles
+			}
+
+            if (Dep == PrerequisiteName)
+            {
+                return true;
+            }
+
+            Visited.insert(Dep);
+
+            if (HasDependencyPathRecursive(Dep, PrerequisiteName, Dependencies, Visited))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
