@@ -82,7 +82,9 @@ void ParticleDescriptorHeap::CreateDescriptorLayout()
 		vk::ShaderStageFlagBits::eVertex);
 	
 
-	const vk::DescriptorBindingFlags Flags = vk::DescriptorBindingFlagBits::ePartiallyBound;
+	const vk::DescriptorBindingFlags Flags = 
+		vk::DescriptorBindingFlagBits::ePartiallyBound |
+		vk::DescriptorBindingFlagBits::eUpdateUnusedWhilePending;
 
 	vk::DescriptorSetLayoutBindingFlagsCreateInfo FlagsInfo(Flags);
 

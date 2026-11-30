@@ -1017,7 +1017,7 @@ void Renderer::CreateLogicalDevice()
 	vk::PhysicalDeviceFeatures EnabledFeatures{};
 	EnabledFeatures.samplerAnisotropy = VK_TRUE;
 	EnabledFeatures.shaderStorageBufferArrayDynamicIndexing = VK_TRUE;
-
+	
 	vk::DeviceCreateInfo DeviceCreateInfo({}, QueueCreateInfos, {}, DeviceExtensions, &EnabledFeatures);
 
 	// Enable dynamic rendering feature
@@ -1027,9 +1027,10 @@ void Renderer::CreateLogicalDevice()
 	// Enable descriptor indexing features 
 	vk::PhysicalDeviceDescriptorIndexingFeatures DescriptorIndexingFeature;
 	DescriptorIndexingFeature.setShaderSampledImageArrayNonUniformIndexing(VK_TRUE)		// nonuniformEXT() in shader (for indexing using push constants)
-							 .setDescriptorBindingSampledImageUpdateAfterBind(VK_TRUE)	// update heap after bind
-							 .setDescriptorBindingPartiallyBound(VK_TRUE)				// partially filled array
-							 .setRuntimeDescriptorArray(VK_TRUE);						// variable array size
+		.setDescriptorBindingSampledImageUpdateAfterBind(VK_TRUE)						// update heap after bind
+		.setDescriptorBindingPartiallyBound(VK_TRUE)									// partially filled array
+		.setRuntimeDescriptorArray(VK_TRUE)												// variable array size
+		.setDescriptorBindingUpdateUnusedWhilePending(VK_TRUE);							// update unused descriptors while pending
 
 	// Enable shaderDrawParameters (for SV_VertexID in fullscreen triangle)
 	vk::PhysicalDeviceVulkan11Features Vulkan11Features;
@@ -1718,6 +1719,15 @@ int Renderer::ScorePhysicalDevice(const vk::raii::PhysicalDevice& Dev, const vk:
 	
 	// Hard requirement — a device without this feature can't run the engine's dynamic indexing of storage-buffer descriptor arrays correctly
 	if (!Features.shaderStorageBufferArrayDynamicIndexing)
+	{
+		return -1; // disqualify this device entirely, same effect as missing graphics/present support
+	}
+
+	// Hard requirement - a device without this feature can't run updating unused descriptor slots while frames are pending
+	auto FeatureChain = Dev.getFeatures2<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceDescriptorIndexingFeatures>();
+	const auto& IndexingFeatures = FeatureChain.get<vk::PhysicalDeviceDescriptorIndexingFeatures>();
+
+	if (!IndexingFeatures.descriptorBindingUpdateUnusedWhilePending)
 	{
 		return -1; // disqualify this device entirely, same effect as missing graphics/present support
 	}
