@@ -5,7 +5,7 @@ module;
 
 export module GeometryRenderPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import CullingSystem;
 import FrameUniform;
 import DescriptorHeap;
@@ -14,7 +14,7 @@ import FrameData;
 import PipelineCache;
 import Shader;
 
-export class GeometryRenderPass : public RenderPassBase
+export class GeometryRenderPass : public GraphPassBase
 {
 public:
 	explicit GeometryRenderPass(

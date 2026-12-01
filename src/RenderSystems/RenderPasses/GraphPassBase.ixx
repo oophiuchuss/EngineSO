@@ -4,7 +4,7 @@ module;
 #include <vector>
 #include <vulkan/vulkan_raii.hpp>
 
-export module RenderPassBase;
+export module GraphPassBase;
 
 import FrameData;
 
@@ -19,11 +19,11 @@ export struct ResourceUsage
 
 // Base render pass representation within the graph structure
 // Each pass represents an operation with distinct inputs and outputs
-export class RenderPassBase
+export class GraphPassBase
 {
 public:
-	explicit RenderPassBase(std::string InName) : Name(InName) {}
-	virtual ~RenderPassBase() = default;
+	explicit GraphPassBase(std::string InName) : Name(InName) {}
+	virtual ~GraphPassBase() = default;
 
 	inline const std::string& GetName() const { return Name; } 
 
@@ -58,9 +58,9 @@ public:
 	}
 
 protected:
-	virtual void BeginPass(vk::raii::CommandBuffer& Cmd, Rendergraph& Graph, FrameData& CurrentFrameData) = 0;
+	virtual void BeginPass(vk::raii::CommandBuffer& Cmd, Rendergraph& Graph, FrameData& CurrentFrameData) {};			// Optional setup before main logic
 	virtual void ExecuteMainLogic(vk::raii::CommandBuffer& Cmd, Rendergraph& Graph, FrameData& CurrentFrameData) = 0;
-	virtual void EndPass(vk::raii::CommandBuffer& Cmd, Rendergraph& Graph, FrameData& CurrentFrameData) = 0;
+	virtual void EndPass(vk::raii::CommandBuffer& Cmd, Rendergraph& Graph, FrameData& CurrentFrameData) {};				// Optional cleanup after main logic
 
 private:
 	std::string Name;					// Human-readable name

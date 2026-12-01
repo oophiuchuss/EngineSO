@@ -34,7 +34,7 @@ LightingPass::LightingPass(
     DirectionalShadowDescriptorSet* InDirectionalShadowDescriptor,
     Shader* InLightingShader,
     PipelineCache* InPipelineCache) :
-    RenderPassBase(InName),
+    GraphPassBase(InName),
     OutputColorResourceName(std::move(InOutputColorResourceName)),
     GBufferAlbedoResourceName(std::move(InGBufferAlbedoResourceName)),
     GBufferNormalResourceName(std::move(InGBufferNormalResourceName)),

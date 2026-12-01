@@ -40,6 +40,7 @@ import SceneEnvironment;
 import GeometryRenderPass;
 import DirectionalShadowPass;
 import LightingPass;
+import ParticleUpdatePass;
 import ParticleDrawPass;
 import ForwardTranslucencyPass;
 import TemporalAAPass;
@@ -216,7 +217,7 @@ Renderer::~Renderer()
 	}
 }
 
-void Renderer::RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData)
+void Renderer::RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData, float DeltaTime)
 {
 	// Wait for previous frame to finish
 	vk::Result FenceResult = Device.waitForFences({ *InFlightFences[CurrentFrame] }, VK_TRUE, UINT64_MAX);
@@ -433,6 +434,7 @@ void Renderer::RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData)
 		FrameData CurrentFrameData;
 
 		CurrentFrameData.FrameIndex = static_cast<uint32_t>(CurrentFrame);
+		CurrentFrameData.DeltaTime = DeltaTime;
 		CurrentFrameData.Camera = CurrentUniformData.Camera;
 		CurrentFrameData.Environment = CurrentUniformData.Environment;
 		CurrentFrameData.DebugSettings = CurrentRenderDebugSettings;
@@ -1430,6 +1432,13 @@ void Renderer::SetupRenderPasses()
 		LightingShader,
 		PipelineCacheInstance.get());
 
+	Shader* ParticleUpdateShader = LoadShader("particle_update");
+	RendergraphInstance->AddRenderPass<ParticleUpdatePass>(
+		"ParticleUpdatePass",
+		ParticleUpdateShader,
+		PipelineCacheInstance.get(),
+		ParticleDescriptorHeapInstance.get());
+
 	Shader* ParticleShader = LoadShader("particle_billboard");
 	RendergraphInstance->AddRenderPass<ParticleDrawPass>(
 		"ParticleDrawPass",
@@ -1484,6 +1493,7 @@ void Renderer::SetupRenderPasses()
 		"ImGuiPass",
 		"Swapchain");
 
+	RendergraphInstance->AddPassDependency("ParticleDrawPass", "ParticleUpdatePass");
 	RendergraphInstance->AddPassDependency("ParticleDrawPass", "LightPass");
 	RendergraphInstance->AddPassDependency("ForwardTranslucencyPass", "ParticleDrawPass");
 	RendergraphInstance->AddPassDependency("TemporalAAPass", "ForwardTranslucencyPass");

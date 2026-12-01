@@ -23,7 +23,7 @@ TemporalAAPass::TemporalAAPass(
     Shader* InShader,
     PipelineCache* InPipelineCache,
     TemporalAADescriptorSet* InDescriptorSet):
-    RenderPassBase(std::move(InName)),
+    GraphPassBase(std::move(InName)),
     CurrentColorResourceName(std::move(InCurrentColorResourceName)),
     CurrentDepthResourceName(std::move(InCurrentDepthResourceName)),
     VelocityResourceName(std::move(InVelocityResourceName)),

@@ -2,16 +2,17 @@ module;
 
 #include <string>
 #include <vulkan/vulkan_raii.hpp>
+
 export module ParticleDrawPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import FrameUniform;
 import PipelineCache;
 import ParticleDescriptorHeap;
 
 import Shader;
 
-export class ParticleDrawPass : public RenderPassBase
+export class ParticleDrawPass : public GraphPassBase
 {
 public:
     explicit ParticleDrawPass(

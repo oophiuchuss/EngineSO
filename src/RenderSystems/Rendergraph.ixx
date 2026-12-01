@@ -10,7 +10,7 @@ module;
 
 export module Rendergraph;
 
-import RenderPassBase;
+import GraphPassBase;
 import FrameData;
 import GPUProfiler;
 
@@ -119,7 +119,7 @@ public:
 	template<typename T, typename... Args>
 	T* AddRenderPass(const std::string& Name, Args&&... args)
 	{
-		static_assert(std::is_base_of<RenderPassBase, T>::value, "T must derive from RenderPassBase");
+		static_assert(std::is_base_of<GraphPassBase, T>::value, "T must derive from GraphPassBase");
 
 		auto it = Passes.find(Name);
 		if (it != Passes.end())
@@ -140,7 +140,7 @@ public:
 
 	void AddPassDependency(const std::string& PassName, const std::string& PrerequisiteName);
 
-	inline RenderPassBase* GetRenderPass(const std::string& Name)
+	inline GraphPassBase* GetRenderPass(const std::string& Name)
 	{
 		auto it = Passes.find(Name);
 		if (it != Passes.end())
@@ -183,10 +183,10 @@ private:
 		std::unordered_set<std::string>& Visited) const;
 
 	std::unordered_map<std::string, Resource> Resources;							// All referenced resource
-	std::unordered_map<std::string, std::unique_ptr<RenderPassBase>> Passes;		// All rendering passes 
+	std::unordered_map<std::string, std::unique_ptr<GraphPassBase>> Passes;		// All rendering passes 
 	std::unordered_map<std::string, std::vector<std::string>> PrerequisitePasses;	// Mapping of pass names to their prerequisite pass names 
 	std::vector<std::string> PassRegistrationOrder;
-	std::vector<RenderPassBase*> SortedPasses;										// Optimal execution order
+	std::vector<GraphPassBase*> SortedPasses;										// Optimal execution order
 	bool bIsPassesDirty = true;
 	bool bUseRegistrationOrder = false;
 

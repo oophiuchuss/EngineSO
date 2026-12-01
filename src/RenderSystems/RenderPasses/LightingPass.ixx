@@ -5,7 +5,7 @@ module;
 
 export module LightingPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import FrameData;
 import FrameUniform;
 import LightBuffer;
@@ -21,7 +21,7 @@ export struct LightingPushConstants
     float MotionVectorScale = 20.0f;
 };
 
-export class LightingPass : public RenderPassBase
+export class LightingPass : public GraphPassBase
 {
 public:
     explicit LightingPass(

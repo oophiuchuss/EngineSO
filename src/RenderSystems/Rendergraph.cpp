@@ -12,7 +12,7 @@ module;
 
 module Rendergraph;
 
-import RenderPassBase;
+import GraphPassBase;
 import VulkanUtils;
 import FrameData;
 import VulkanUtils;

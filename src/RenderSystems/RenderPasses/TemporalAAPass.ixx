@@ -7,7 +7,7 @@ module;
 
 export module TemporalAAPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import FrameData;
 import Shader;
 import PipelineCache;
@@ -33,7 +33,7 @@ export struct TemporalAAPushConstants
     uint32_t Flags = 0;
 };
 
-export class TemporalAAPass : public RenderPassBase
+export class TemporalAAPass : public GraphPassBase
 {
 public:
     TemporalAAPass(

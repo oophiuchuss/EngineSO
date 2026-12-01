@@ -136,7 +136,7 @@ void VulkanEngine::MainLoop()
         ImGuiSystemInstance->BuildPanels(Stats, *MainSceneInstance);
         ImGuiSystemInstance->EndFrame();
         
-        RendererInstance->RenderFrame(MainSceneInstance.get(), ImGuiSystemInstance->GetDrawData());
+        RendererInstance->RenderFrame(MainSceneInstance.get(), ImGuiSystemInstance->GetDrawData(), static_cast<float>(DeltaTime));
     }
 }
 

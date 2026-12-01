@@ -54,7 +54,7 @@ public:
 	Renderer(vk::raii::Instance& Instance, vk::raii::SurfaceKHR&& Surface, ResourceManager* InResourceManagerPtr);
 	~Renderer();
 
-	void RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData);
+	void RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData, float DeltaTime);
 
 	PerformanceStats GetPerformanceStats(double CPUFrameSeconds) const;
 

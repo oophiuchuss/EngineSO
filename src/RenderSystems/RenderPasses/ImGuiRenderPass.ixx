@@ -5,10 +5,10 @@ module;
 
 export module ImGuiRenderPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import FrameData;
 
-export class ImGuiRenderPass final : public RenderPassBase
+export class ImGuiRenderPass final : public GraphPassBase
 {
 public:
     ImGuiRenderPass(std::string InName, std::string InOutputResourceName);

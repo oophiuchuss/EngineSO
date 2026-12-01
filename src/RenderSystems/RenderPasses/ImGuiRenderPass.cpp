@@ -15,7 +15,7 @@ import FrameData;
 ImGuiRenderPass::ImGuiRenderPass(
     std::string InName,
     std::string InOutputResourceName):
-    RenderPassBase(std::move(InName)),
+    GraphPassBase(std::move(InName)),
     OutputResourceName(std::move(InOutputResourceName))
 {
     AddInput(OutputResourceName, vk::ImageLayout::eColorAttachmentOptimal);

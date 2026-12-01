@@ -6,14 +6,14 @@ module;
 
 export module DirectionalShadowPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import FrameData;
 import Shader;
 import PipelineCache;
 import DirectionalShadowDescriptorSet;
 import GPUSceneBuffer;
 
-export class DirectionalShadowPass : public RenderPassBase
+export class DirectionalShadowPass : public GraphPassBase
 {
 public:
     DirectionalShadowPass(

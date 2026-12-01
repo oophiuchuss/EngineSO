@@ -5,7 +5,7 @@ module;
 
 module GeometryRenderPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import Rendergraph;
 import Mesh;
 import Shader;
@@ -28,7 +28,7 @@ GeometryRenderPass::GeometryRenderPass(
 	FrameUniformBuffer* InFrameUniforms,
 	DescriptorHeap* InDescriptorHeap,
 	GPUSceneBuffer* InGPUScene) :
-	RenderPassBase(InName), 
+	GraphPassBase(InName), 
 	GBufferAlbedoResourceName(InGBufferAlbedoResourceName),
 	GBufferNormalResourceName(InGBufferNormalResourceName),
 	GBufferMetalRoughResourceName(InGBufferMetalRoughResourceName),

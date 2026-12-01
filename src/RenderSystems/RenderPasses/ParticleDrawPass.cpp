@@ -5,7 +5,7 @@ module;
 
 module ParticleDrawPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import Rendergraph;
 import RenderDebugSettings;
 import PushConstants;
@@ -18,7 +18,7 @@ ParticleDrawPass::ParticleDrawPass(
 	PipelineCache* InPipelineCache, 
 	FrameUniformBuffer* InFrameUniforms,
 	ParticleDescriptorHeap* InParticleDescriptorHeap) :
-    RenderPassBase(InName),
+    GraphPassBase(InName),
     ColorResourceName(InColorResourceName),
     DepthResourceName(InDepthResourceName),
     ShaderPtr(InShader),

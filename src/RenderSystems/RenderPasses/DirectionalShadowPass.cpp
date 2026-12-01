@@ -20,7 +20,7 @@ DirectionalShadowPass::DirectionalShadowPass(
     PipelineCache* InPipelineCache,
     DirectionalShadowDescriptorSet* InShadowDescriptor,
     GPUSceneBuffer* InGPUScene) :
-    RenderPassBase(std::move(InName)),
+    GraphPassBase(std::move(InName)),
     ShadowMapResourceName(std::move(InShadowMapResourceName)),
     ShadowShaderPtr(InShadowShader),
     PipelineCachePtr(InPipelineCache),

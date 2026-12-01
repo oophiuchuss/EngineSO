@@ -15,7 +15,7 @@ PostProcessPass::PostProcessPass(
     PipelineCache* InPipelineCache,
     SingleTextureDescriptorSet* InInputDescSet,
     const PostProcessSettings& InSettings) :
-    RenderPassBase(InName),
+    GraphPassBase(InName),
     InputResourceName(InInputResourceName),
     OutputResourceName(InOutputResourceName),
     ShaderPtr(InShader),

@@ -24,3 +24,10 @@ export struct ParticlePushConstants
 {
 	uint32_t EmitterIndex = 0;
 };
+
+export struct ParticleUpdatePushConstants
+{
+	uint32_t EmitterIndex = 0;
+	uint32_t ParticleCount = 0;
+	float DeltaTime = 0.0f;
+};

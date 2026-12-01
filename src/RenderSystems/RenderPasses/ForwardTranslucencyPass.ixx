@@ -3,7 +3,7 @@ module;
 #include <vulkan/vulkan_raii.hpp>
 export module ForwardTranslucencyPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import FrameUniform;
 import DescriptorHeap;
 import GPUSceneBuffer;
@@ -12,7 +12,7 @@ import FrameData;
 import PipelineCache;
 import Shader;
 
-export class ForwardTranslucencyPass : public RenderPassBase
+export class ForwardTranslucencyPass : public GraphPassBase
 {
 public:
     explicit ForwardTranslucencyPass(

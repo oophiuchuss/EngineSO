@@ -3,7 +3,7 @@ module;
 #include <vulkan/vulkan_raii.hpp>
 module ForwardTranslucencyPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import Rendergraph;
 import Mesh;
 import PushConstants;
@@ -19,7 +19,7 @@ ForwardTranslucencyPass::ForwardTranslucencyPass(
     DescriptorHeap* InDescriptorHeap,
     GPUSceneBuffer* InGPUScene,
     LightBuffer* InLightBuffer) :
-    RenderPassBase(InName),
+    GraphPassBase(InName),
     ColorResourceName(InColorResourceName),
     DepthResourceName(InDepthResourceName),
     ShaderPtr(InShader),

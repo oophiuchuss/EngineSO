@@ -79,9 +79,9 @@ void ParticleDescriptorHeap::CreateDescriptorLayout()
 		0,											// Binding 0 - emitter's entries data
 		vk::DescriptorType::eStorageBuffer,
 		MaxEmitterCount,
-		vk::ShaderStageFlagBits::eVertex);
+		vk::ShaderStageFlagBits::eVertex |
+		vk::ShaderStageFlagBits::eCompute);
 	
-
 	const vk::DescriptorBindingFlags Flags = 
 		vk::DescriptorBindingFlagBits::ePartiallyBound |
 		vk::DescriptorBindingFlagBits::eUpdateUnusedWhilePending;

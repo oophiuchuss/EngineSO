@@ -5,7 +5,7 @@ module;
 
 export module PostProcessPass;
 
-import RenderPassBase;
+import GraphPassBase;
 import FrameData;
 import Shader;
 import PipelineCache;
@@ -26,7 +26,7 @@ export struct PostProcessPushConstants
     uint32_t Flags = PP_ToneMapping | PP_GammaCorrect | PP_Dithering;
 };
 
-export class PostProcessPass : public RenderPassBase
+export class PostProcessPass : public GraphPassBase
 {
 public:
     PostProcessPass(

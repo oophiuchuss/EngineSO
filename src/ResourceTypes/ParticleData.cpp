@@ -20,7 +20,7 @@ std::vector<ParticleEntry> ParticleData::MakeInitialParticles(const glm::vec3& O
 	{
 		glm::vec3 FinalPosition = OriginLocation + glm::vec3(i * Offset, 0.0f, 0.0f);
 
-		Result.emplace_back(FinalPosition, glm::vec3(0.0f));
+		Result.emplace_back(FinalPosition, glm::vec3(0.0f, 0.0f, -1.0f));
 	}
 
 	return Result;

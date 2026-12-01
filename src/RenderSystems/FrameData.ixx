@@ -32,6 +32,7 @@ export struct RenderableParticle
 export struct FrameData
 {
     uint32_t FrameIndex = 0;
+    float DeltaTime = 0.0f;
 
     bool bTemporalHistoryValid = false;
     uint64_t TemporalFrameIndex = 0;
