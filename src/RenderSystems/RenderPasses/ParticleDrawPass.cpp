@@ -90,7 +90,8 @@ void ParticleDrawPass::ExecuteMainLogic(vk::raii::CommandBuffer& Cmd, Rendergrap
     };
 
     Key.PushConstantRange = vk::PushConstantRange(
-        vk::ShaderStageFlagBits::eVertex,
+        vk::ShaderStageFlagBits::eVertex |
+        vk::ShaderStageFlagBits::eFragment,
         0,
         sizeof(ParticlePushConstants));
 
@@ -118,10 +119,13 @@ void ParticleDrawPass::ExecuteMainLogic(vk::raii::CommandBuffer& Cmd, Rendergrap
 
         ParticlePushConstants Push;
         Push.EmitterIndex = Renderable.DescriptorHeapSlot;
+		Push.Color = Renderable.Properties.Color;
+		Push.BillboardingSize = glm::vec4(Renderable.Properties.BillboardSize, 0.0f, 0.0f);
 
         Cmd.pushConstants<ParticlePushConstants>(
             PipelineLayout,
-            vk::ShaderStageFlagBits::eVertex,
+            vk::ShaderStageFlagBits::eVertex |
+            vk::ShaderStageFlagBits::eFragment,
             0,
             Push);
 

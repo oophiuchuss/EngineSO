@@ -29,7 +29,7 @@ std::vector<ParticleEntry> ParticleData::MakeInitialParticles(const glm::vec3& O
 bool ParticleData::LoadResource(const std::string& FilePath)
 {
 	// Already populated via programmatic constructor
-	if (ParticleCount > 0 && BillboardSize.x > 0.0f && BillboardSize.y > 0.0f)
+	if (ParticleCount > 0 && Properties.BillboardSize.x > 0.0f && Properties.BillboardSize.y > 0.0f)
 	{
 		return true;
 	}
@@ -42,7 +42,5 @@ bool ParticleData::LoadResource(const std::string& FilePath)
 void ParticleData::UnloadResource()
 {
 	ParticleCount = 0;
-	Gravity = glm::vec3(0.0f);
-	BillboardSize = glm::vec2(0.0f);
-	Color = glm::vec4(0.0f);
+	Properties = ParticleEmitterProperties();
 }

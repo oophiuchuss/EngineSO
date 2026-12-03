@@ -62,6 +62,7 @@ void ParticleUpdatePass::ExecuteMainLogic(vk::raii::CommandBuffer& Cmd, Rendergr
         Push.EmitterIndex = Renderable.DescriptorHeapSlot;
         Push.ParticleCount = ParticleCount;
 		Push.DeltaTime = CurrentFrameData.DeltaTime;
+		Push.Gravity = glm::vec4(Renderable.Properties.Gravity, 0.0f);
 
         Cmd.pushConstants<ParticleUpdatePushConstants>(
             Handles.Layout,

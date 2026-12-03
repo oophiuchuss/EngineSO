@@ -10,6 +10,7 @@ struct ParticleUpdatePushConstants
     uint EmitterIndex;
     uint ParticleCount;
     float DeltaTime;
+    float4 Gravity;
 };
 
 [[vk::binding(0, 0)]] RWStructuredBuffer<ParticleEntry> ParticleEntryHeap[];
@@ -29,6 +30,8 @@ void main(uint3 DispatchThreadID: SV_DispatchThreadID)
     }
 
     ParticleEntry Particle = ParticleEntryHeap[Push.EmitterIndex][ParticleIndex];
+
+    Particle.Velocity += Push.Gravity * Push.DeltaTime;
 
     Particle.Position.xyz += Particle.Velocity.xyz * Push.DeltaTime;
 

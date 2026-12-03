@@ -1,6 +1,7 @@
 module;
 
 #include <cstdint>
+#include <glm/glm.hpp>
 
 export module PushConstants;
 
@@ -23,6 +24,8 @@ export struct NormalMipPushConstants
 export struct ParticlePushConstants
 {
 	uint32_t EmitterIndex = 0;
+	alignas(16) glm::vec4 Color = glm::vec4(1.0f);
+	alignas(16) glm::vec4 BillboardingSize = glm::vec4(0.0f); // xy = size, zw = unused
 };
 
 export struct ParticleUpdatePushConstants
@@ -30,4 +33,5 @@ export struct ParticleUpdatePushConstants
 	uint32_t EmitterIndex = 0;
 	uint32_t ParticleCount = 0;
 	float DeltaTime = 0.0f;
+	alignas(16) glm::vec4 Gravity = glm::vec4(0.0f);
 };

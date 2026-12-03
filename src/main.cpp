@@ -54,13 +54,13 @@ int main() {
                 Engine.GetResourceManager()->Reprocess<MeshData>(Mesh1ID, Options);
                 Engine.GetResourceManager()->Reprocess<MeshData>(Mesh2ID, Options);
 
-                ResourceHandle<ParticleData> TestParticle = Engine.GetResourceManager()->Load<ParticleData>("TestParticle", 30, glm::vec3(0.0f, 1.0f, 0.0f), glm::vec2(10.0f), glm::vec4(1.0f));
+                ResourceHandle<ParticleData> TestParticle = Engine.GetResourceManager()->Load<ParticleData>("TestParticle", 30, glm::vec3(0.0f, -1.0f, 0.0f), glm::vec2(10.0f), glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
 
                 Entity* TestParticlesEntity = Engine.GetMainScene()->CreateEntity("TestParticle");
 
                 ParticleEmitterComponent* Emitter = TestParticlesEntity->AddComponent<ParticleEmitterComponent>(TestParticle);
                 TransformComponent* TC = TestParticlesEntity->AddComponent<TransformComponent>();
-                TC->SetPosition(glm::vec3(0.0f, 30.0f, 0.0f));
+                TC->SetPosition(glm::vec3(0.0f, 60.0f, 0.0f));
 
 
                 /* Entity* StoneEntity = Engine.GetMainScene()->GetEntityByName("walls_1stfloor_01_prim_1");

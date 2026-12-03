@@ -1,3 +1,10 @@
+struct ParticlePushConstants
+{
+    uint EmitterIndex;
+    float4 Color;
+    float4 BillboardingSize; // xy = size, zw = unused
+};
+
 struct PSInput
 {
     float2 uv : TEXCOORD0;
@@ -9,13 +16,15 @@ struct PSOutput
     float4 outColor : SV_Target0;
 };
 
+[[vk::push_constant]]
+ParticlePushConstants Push;
 
 [shader("fragment")]
 PSOutput main(PSInput input)
 {
     PSOutput output;
 
-    output.outColor = float4(0.5, 1.0, 0.5, 1.0);
+    output.outColor = Push.Color;
 
     return output;
 }

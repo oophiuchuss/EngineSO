@@ -6,6 +6,7 @@ module;
 export module ParticleData;
 
 import ResourceBase;
+import ParticleEmitterProperties;
 
 export struct ParticleEntry
 {
@@ -30,9 +31,7 @@ public:
 		const glm::vec4& Color) : 
 		ResourceBase(InResourceID),
 		ParticleCount(InParticleCount),
-		Gravity(Gravity),
-		BillboardSize(BillboardSize),
-		Color(Color)
+		Properties(Gravity, BillboardSize, Color)
 	{}
 
 	struct ParticleSpawnData
@@ -52,9 +51,10 @@ public:
 	};
 
 	int GetParticleCount() const { return ParticleCount; }
-	const glm::vec3& GetGravity() const { return Gravity; }
-	const glm::vec2& GetBillboardSize() const { return BillboardSize; }
-	const glm::vec4& GetColor() const { return Color; }
+	const glm::vec3& GetGravity() const { return Properties.Gravity; }
+	const glm::vec2& GetBillboardSize() const { return Properties.BillboardSize; }
+	const glm::vec4& GetColor() const { return Properties.Color; }
+	const ParticleEmitterProperties& GetProperties() const { return Properties; }
 
 	static std::string_view AssetFolder() { return "particles"; }
 
@@ -66,7 +66,6 @@ protected:
 
 private:
 	int ParticleCount = 0;
-	glm::vec3 Gravity = glm::vec3(0.0f);
-	glm::vec2 BillboardSize = glm::vec2(0.0f);
-	glm::vec4 Color = glm::vec4(0.0f);
+
+	ParticleEmitterProperties Properties;
 };

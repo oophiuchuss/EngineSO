@@ -9,6 +9,8 @@ struct ParticleEntry
 struct ParticlePushConstants
 {
     uint EmitterIndex;
+    float4 Color;
+    float4 BillboardingSize; // xy = size, zw = unused
 };
 
 struct VSInput
@@ -42,11 +44,10 @@ VSOutput main(VSInput input)
 
     const StructuredBuffer<ParticleEntry> ParticleEntries = ParticleEntriesHeap[Push.EmitterIndex];
     const ParticleEntry Particle = ParticleEntries[input.InstanceID];
-    const float2 BillboardSize = float2(5.0, 5.0); // Fixed size for the first test
-
+    
     const float2 Corner = Corners[input.VertexID];
 
-    float3 WorldPosition = Particle.Position.xyz + uCamera.CameraRightWS.xyz * (Corner.x * BillboardSize.x) + uCamera.CameraUpWS.xyz * (Corner.y * BillboardSize.y);
+    float3 WorldPosition = Particle.Position.xyz + uCamera.CameraRightWS.xyz * (Corner.x * Push.BillboardingSize.x) + uCamera.CameraUpWS.xyz * (Corner.y * Push.BillboardingSize.y);
 
     output.Position = mul(uCamera.ViewProj, float4(WorldPosition, 1.0));
 

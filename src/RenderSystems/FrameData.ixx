@@ -10,6 +10,7 @@ export module FrameData;
 import Geometry;
 import Mesh;
 import GPUParticleSystem;
+import ParticleEmitterProperties;
 import FrameUniform;
 
 import RenderDebugSettings;
@@ -26,6 +27,7 @@ export struct RenderableMesh
 export struct RenderableParticle
 {
     const GPUParticleSystem* GPUParticle = nullptr;
+	ParticleEmitterProperties Properties;
 	int DescriptorHeapSlot = -1; // index into the particle descriptor heap
 };
 

@@ -618,11 +618,17 @@ void Renderer::RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData, fl
 
 			}
 
+			const ParticleData* PD = PEC->GetParticleData();
+			if(!PD || !PD->IsLoaded())
+			{
+				continue;
+			}
+
 			// Get GPU objects from cache (upload if necessary)
 			ParticleData::ParticleSpawnData SpawnData;
 			SpawnData.EmitterID = PEC->GetEmitterID();
 			SpawnData.InitialWorldPosition = TC->GetWorldPosition();
-			SpawnData.ParticleDataPreset = PEC->GetParticleData();
+			SpawnData.ParticleDataPreset = PD;
 
 			const CachedParticleSystem* GPUParticle = RenderCacheInstance->GetOrUploadParticleSystem(SpawnData);
 
@@ -631,7 +637,7 @@ void Renderer::RenderFrame(Scene* SceneToRender, ImDrawData* InImGuiDrawData, fl
 				continue;
 			}
 
-			CurrentFrameData.ParticleRenderables.emplace_back(GPUParticle->ParticlePtr.get(), GPUParticle->DescriptorSlot);
+			CurrentFrameData.ParticleRenderables.emplace_back(GPUParticle->ParticlePtr.get(), PD->GetProperties(), GPUParticle->DescriptorSlot);
 		}
 
 		GPUSceneInstance->Update(CurrentFrameData.FrameIndex, FrameObjects, FrameMaterials);
